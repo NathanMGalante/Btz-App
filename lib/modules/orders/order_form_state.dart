@@ -45,7 +45,7 @@ class OrderFormState {
   @override
   String toString() =>
       'OrderFormState(customer: $customer, items: $items, isSaving: $isSaving, '
-          'error: $error, previousPrices: $previousPrices, '
-          'unavailableProducts: $unavailableProducts, '
-          'skippedProducts: $skippedProducts)';
+      'error: $error, previousPrices: $previousPrices, '
+      'unavailableProducts: $unavailableProducts, '
+      'skippedProducts: $skippedProducts)';
 }

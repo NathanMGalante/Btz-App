@@ -27,7 +27,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   bool? _wasVisible;
 
-
   Future<void> _leave() async {
     if (_isLeaving) return;
     final controller = ref.read(profileControllerProvider.notifier);
@@ -120,7 +119,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           pendingCount == 1
               ? 'O pedido não enviado será apagado e não poderá ser recuperado.'
               : 'Os $pendingCount pedidos não enviados serão apagados e não '
-              'poderão ser recuperados.',
+                    'poderão ser recuperados.',
         ),
         actions: [
           TextButton(

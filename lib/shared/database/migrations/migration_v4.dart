@@ -1,6 +1,3 @@
-/// v4: clientes e produtos criados/editados offline (R5) e a fila do catálogo,
-/// separada da `sync_queue` (que exige pedido) e enviada antes dela; cache
-/// só leitura dos usuários do candidato (tela do admin offline).
 const List<String> migrationV4 = [
   '''
   ALTER TABLE customers ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'synced'

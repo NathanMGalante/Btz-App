@@ -12,8 +12,6 @@ import 'package:field_orders/shared/network/api_constants.dart';
 import 'package:field_orders/shared/network/api_exception.dart';
 import 'package:field_orders/shared/utils/api_field_names.dart';
 
-/// Lista sempre do cache SQLite; cadastro, edição e exclusão gravam local,
-/// entram na fila do catálogo e avisam [localChanges] (o sync envia se online).
 class ProductsRepository {
   ProductsRepository(this._dao, this._api);
 
@@ -21,13 +19,10 @@ class ProductsRepository {
   final ProductsApi _api;
   final _localChanges = StreamController<void>.broadcast();
 
-  /// Emite a cada alteração local da fila; o sync escuta para enviar na hora.
   Stream<void> get localChanges => _localChanges.stream;
 
   void dispose() => _localChanges.close();
 
-  /// [page] começa em 1; [isActiveOnly] para o picker do pedido;
-  /// [isUnsyncedOnly] para o chip "Não sincronizados".
   Future<List<Product>> fetchPage({
     required int page,
     String? search,
@@ -44,8 +39,6 @@ class ProductsRepository {
     return rows.map(Product.fromRow).toList();
   }
 
-  /// Produtos do cache com estes [uuids], por uuid; quem não está no cache
-  /// fica de fora do mapa.
   Future<Map<String, Product>> findByUuids(Set<String> uuids) async {
     final rows = await _dao.fetchByUuids(uuids);
     return {
@@ -53,9 +46,6 @@ class ProductsRepository {
     };
   }
 
-  /// Produto do cache, ou null se não existe mais. Uuid provisório que o sync
-  /// já trocou pelo do servidor: acha pelo [sku].
-  // shortcut: supõe sku único no cache; se repetir, gravar o par temp→servidor.
   Future<Product?> findByUuid(String uuid, {String? sku}) async {
     final rows = await _dao.fetchByUuids({uuid});
     final row = rows.isNotEmpty
@@ -66,7 +56,6 @@ class ProductsRepository {
     return row == null ? null : Product.fromRow(row);
   }
 
-  /// Baixa a [page] do servidor para o cache. Retorna se há próxima página.
   Future<bool> refresh({required int page, String? search}) async {
     final response = await _api.list(page: page, search: search);
     await _dao.upsertAll(
@@ -75,18 +64,12 @@ class ProductsRepository {
     return response.meta?.hasNextPage ?? false;
   }
 
-  /// Cria ([isNew]) ou edita. Retorna erros por campo (chave = campo da API)
-  /// ou null se salvou. [isOnline] com item já sincronizado: chama a API e
-  /// grava o retorno como synced; recusa (409/422) não grava nada; sem
-  /// resposta do servidor cai no caminho offline. Offline: SKU repetido no
-  /// cache é erro; senão grava pendente na fila.
   Future<Map<String, String>?> save(
     Product product, {
     required bool isNew,
     required bool isOnline,
     required String ownerUserUuid,
   }) async {
-    // Pendente ou recusado tem fila: a edição segue nela, na ordem.
     if (isOnline && (isNew || product.syncStatus == SyncStatus.synced)) {
       try {
         final saved = await (isNew
@@ -115,8 +98,6 @@ class ProductsRepository {
 
   static const duplicateSkuMessage = 'Já existe um produto com este SKU.';
 
-  /// Grava o produto novo como pendente; retorna o uuid provisório
-  /// (`local-…`), trocado pelo do servidor no sync.
   Future<String> create(
     Product product, {
     required String ownerUserUuid,
@@ -131,10 +112,6 @@ class ProductsRepository {
     return uuid;
   }
 
-  /// "Usar o do servidor" no conflito/erro: descarta a alteração local e a
-  /// fila. Create em conflito vira o produto que já tem o sku (pedidos
-  /// pendentes passam a usá-lo e saem no próximo sync); edição volta ao
-  /// produto do servidor (GET; 404 sobe como [ApiException]).
   Future<void> useServerVersion(Product product) async {
     final server = LocalUuid.isLocal(product.uuid)
         ? product.serverSnapshot ??
@@ -144,8 +121,6 @@ class ProductsRepository {
     _localChanges.add(null);
   }
 
-  /// Grava a edição como pendente ("Editar e reenviar"). Produto em
-  /// conflito/erro sai dele e é reenviado com estes dados.
   Future<void> update(Product product, {required String ownerUserUuid}) async {
     await _dao.saveLocal(
       ownerUserUuid: ownerUserUuid,
@@ -156,8 +131,6 @@ class ProductsRepository {
     _localChanges.add(null);
   }
 
-  /// Criado offline (ainda não enviado): apaga local, sem chamada. Senão some
-  /// da lista e o DELETE vai na fila.
   Future<void> delete(String uuid, {required String ownerUserUuid}) async {
     await _dao.deleteLocal(ownerUserUuid: ownerUserUuid, uuid: uuid);
     _localChanges.add(null);

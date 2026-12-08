@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:field_orders/shared/models/sync_status.dart';
 
-/// Mesmas chaves na API e na tabela `customers`.
 class Customer {
   const Customer({
     required this.uuid,
@@ -27,7 +26,6 @@ class Customer {
       state: map['state'] as String?,
       phone: map['phone'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
-      // A API não manda: só a linha do cache tem estado de envio.
       syncStatus: SyncStatus.fromColumns(
         map['sync_status'] as String?,
         serverSnapshot: snapshot,
@@ -43,7 +41,6 @@ class Customer {
   final String uuid;
   final String name;
 
-  /// CNPJ.
   final String document;
   final String? city;
   final String? state;
@@ -51,13 +48,10 @@ class Customer {
   final DateTime createdAt;
   final SyncStatus syncStatus;
 
-  /// Motivo do servidor no `conflict` e no `rejected`.
   final String? conflictReason;
 
-  /// Cliente do servidor que já usa o CNPJ (409), para comparar no `conflict`.
   final Customer? serverSnapshot;
 
-  /// Data em ISO-8601 UTC: o cache ordena por texto.
   Map<String, dynamic> toMap() => {
     'uuid': uuid,
     'name': name,
@@ -68,7 +62,6 @@ class Customer {
     'created_at': createdAt.toUtc().toIso8601String(),
   };
 
-  /// Corpo de POST/PUT `/candidate/customers`.
   Map<String, dynamic> toPayload() => {
     'name': name,
     'document': document,
@@ -77,9 +70,6 @@ class Customer {
     'phone': phone,
   };
 
-  /// `shouldClearPhone` apaga o telefone (`phone: null` sozinho mantém o atual);
-  /// o PUT manda `null` e o servidor apaga o valor. Cidade e UF são
-  /// obrigatórias no contrato.
   Customer copyWith({
     String? name,
     String? document,

@@ -8,12 +8,10 @@ import 'package:field_orders/shared/database/sync_queue_dao.dart';
 import 'package:field_orders/shared/database/users_dao.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Aberto no `main` com `AppDatabase.open` e injetado via `overrideWithValue`.
 final appDatabaseProvider = Provider<Database>(
   (ref) => throw UnimplementedError('appDatabaseProvider não foi sobrescrito'),
 );
 
-// DAOs: um por tabela, todos sobre o mesmo banco.
 final ordersDaoProvider = Provider<OrdersDao>(
   (ref) => OrdersDao(ref.watch(appDatabaseProvider)),
 );

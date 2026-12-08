@@ -5,8 +5,6 @@ import 'package:field_orders/modules/auth/models/logout_mode.dart';
 import 'package:field_orders/shared/providers/theme_mode_controller.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
 
-/// Preferências do Perfil. Estado = biometria ligada para o usuário logado;
-/// tema, biometria e sair delegam aos donos já existentes.
 class ProfileController extends AsyncNotifier<bool> {
   @override
   Future<bool> build() async {
@@ -20,7 +18,6 @@ class ProfileController extends AsyncNotifier<bool> {
   Future<void> setThemeMode(ThemeMode mode) =>
       ref.read(themeModeProvider.notifier).set(mode);
 
-  /// Ativar pede a biometria uma vez: não liga o que não dá para usar.
   Future<void> setBiometric(bool isEnabled) async {
     final auth = ref.read(authControllerProvider.notifier);
     if (isEnabled && !await auth.confirmBiometric()) return;
@@ -28,11 +25,9 @@ class ProfileController extends AsyncNotifier<bool> {
     state = AsyncData(isEnabled);
   }
 
-  /// Sincroniza se der e devolve quantos pedidos ainda não foram enviados.
   Future<int> prepareLogout() =>
       ref.read(authControllerProvider.notifier).prepareLogout();
 
-  /// Ficou: o sync pausado pelo [prepareLogout] volta a enviar.
   Future<void> cancelLogout() =>
       ref.read(authControllerProvider.notifier).cancelLogout();
 

@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 
-
 typedef Metric = ({String label, String value, TextStyle? valueStyle});
-
 
 class MetricBlock extends StatelessWidget {
   const MetricBlock(this.metrics, {this.valueLeading = const {}, super.key});

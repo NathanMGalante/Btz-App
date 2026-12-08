@@ -11,12 +11,9 @@ import 'package:field_orders/shared/utils/sku_input_formatter.dart';
 import 'package:field_orders/shared/utils/sku_suggester.dart';
 import 'package:field_orders/shared/utils/validators.dart';
 
-/// Cadastro e edição de produto. Mesmo fluxo do cliente: salva no aparelho
-/// e a recusa do servidor aparece no detalhe do produto.
 class ProductFormPage extends ConsumerStatefulWidget {
   const ProductFormPage({super.key, this.product});
 
-  /// Nulo = novo produto.
   final Product? product;
 
   @override
@@ -133,7 +130,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Campo de texto padrão do formulário.
     Widget field(
       TextEditingController controller,
       String label, {
@@ -158,12 +154,10 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         },
         textInputAction: textInputAction,
         validator: validator,
-        // Cada campo só valida após sua própria interação (ou ao salvar).
         autovalidateMode: AutovalidateMode.onUserInteraction,
         decoration: InputDecoration(
           labelText: label,
           errorText: _serverErrors[apiField],
-          // Com erro, a dica continua visível no contador (o helper sumiria).
           counter: helperText == null ? null : Text(helperText),
           suffixIcon: suffix,
         ),
@@ -255,7 +249,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               onChanged: (value) => setState(() => _isActive = value),
             ),
             const SizedBox(height: AppSpacing.lg),
-            // Erro sem campo na tela (ex.: `active`), lido pelo leitor de tela.
             if (_generalError != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.lg),

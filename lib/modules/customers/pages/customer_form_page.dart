@@ -11,12 +11,9 @@ import 'package:field_orders/shared/utils/formatters.dart';
 import 'package:field_orders/shared/utils/phone_input_formatter.dart';
 import 'package:field_orders/shared/utils/validators.dart';
 
-/// Cadastro e edição de cliente. Salva no aparelho (funciona offline) e o
-/// sync envia depois; recusa do servidor aparece no detalhe do cliente.
 class CustomerFormPage extends ConsumerStatefulWidget {
   const CustomerFormPage({super.key, this.customer});
 
-  /// Nulo = novo cliente.
   final Customer? customer;
 
   @override
@@ -26,7 +23,6 @@ class CustomerFormPage extends ConsumerStatefulWidget {
 class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.customer?.name);
-  // CNPJ e telefone salvos sem máscara aparecem já mascarados.
   late final _document = TextEditingController(
     text: Formatters.cnpj(widget.customer?.document ?? ''),
   );
@@ -43,12 +39,9 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
 
   bool _isSaving = false;
 
-  // Recusa do servidor ao salvar: por campo da API (some ao editar o campo)
-  // e geral para campo sem lugar na tela ou erro sem resposta de validação.
   Map<String, String> _serverErrors = {};
   String? _generalError;
 
-  // Na ordem da tela, para focar o primeiro campo com erro.
   final _focusNodes = {
     for (final field in ['name', 'document', 'city', 'state', 'phone'])
       field: FocusNode(),
@@ -91,7 +84,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
         .requestFocus();
   }
 
-  /// Obrigatória; UF antiga fora da lista precisa ser trocada.
   String? _validateState() {
     if (_state == null) return Validators.requiredMessage;
     return brazilianStates.contains(_state) ? null : 'Escolha uma UF da lista';
@@ -102,12 +94,10 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     return value.isEmpty ? null : value;
   }
 
-  /// Valida, salva no aparelho e volta com o cliente; o sync envia depois.
   Future<void> _save() async {
     setState(() => _stateError = _validateState());
     if (!_formKey.currentState!.validate() || _stateError != null) return;
 
-    // Novo cliente: o repositório gera o uuid temporário; aqui só preenchem o modelo.
     final base =
         widget.customer ??
         Customer(uuid: '', name: '', document: '', createdAt: DateTime.now());
@@ -137,7 +127,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
       if (mounted) setState(() => _isSaving = false);
     }
     if (!mounted) return;
-    // Recusado (ex.: CNPJ duplicado): continua no formulário com o erro.
     if (errors != null) {
       _showServerErrors(errors);
       return;
@@ -147,7 +136,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Campo de texto padrão do formulário.
     Widget field(
       TextEditingController controller,
       String label, {
@@ -168,7 +156,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
         textCapitalization: textCapitalization,
         textInputAction: textInputAction,
         validator: validator,
-        // Cada campo só valida após sua própria interação (ou ao salvar).
         autovalidateMode: AutovalidateMode.onUserInteraction,
         decoration: InputDecoration(
           labelText: label,
@@ -177,7 +164,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
       ),
     );
 
-    // UF antiga fora da lista continua visível até ser trocada.
     final states = [
       ...brazilianStates,
       if (_state != null && !brazilianStates.contains(_state)) _state!,
@@ -208,7 +194,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
               ],
               textCapitalization: TextCapitalization.words,
             ),
-            // Teclado de texto: o CNPJ alfanumérico tem letras.
             field(
               _document,
               'CNPJ',
@@ -259,7 +244,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
               inputFormatters: [PhoneInputFormatter()],
               textInputAction: TextInputAction.done,
             ),
-            // Erro sem campo na tela, lido pelo leitor de tela.
             if (_generalError != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.lg),

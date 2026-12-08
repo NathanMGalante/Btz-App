@@ -9,15 +9,11 @@ import 'package:field_orders/shared/providers/core_providers.dart';
 import 'package:field_orders/shared/utils/validators.dart';
 import 'package:field_orders/shared/utils/list_utils.dart';
 
-/// Endpoints de clientes do candidato (`/candidate/customers`), só com X-Api-Key.
 class CustomersApi {
   const CustomersApi(this._client);
 
   final RestClient _client;
 
-  /// Página do servidor; [search] com menos de 2 caracteres é ignorado
-  /// (o contrato recusa) e a busca fica só no cache. [document] = CNPJ
-  /// completo, com ou sem máscara.
   Future<ApiResponse<List<Customer>>> list({
     int page = 1,
     int perPage = ApiConstants.defaultPageSize,
@@ -56,7 +52,6 @@ class CustomersApi {
     }
   }
 
-  /// Devolve o registro criado, já com `uuid`, para ir ao cache.
   Future<Customer> create(Map<String, dynamic> payload) async {
     try {
       final response = await _client.public.post<Map<String, dynamic>>(
@@ -81,7 +76,6 @@ class CustomersApi {
     }
   }
 
-  /// Tira o registro do envelope `{status, message, data}`.
   static Customer _parseCustomer(Map<String, dynamic> body) =>
       ApiResponse.fromMap(
         body,

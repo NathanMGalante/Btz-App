@@ -115,7 +115,6 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
   );
 }
 
-/// Abre o [PickerSheet] e devolve o item escolhido (ou `null` se fechou).
 Future<T?> showPickerSheet<T>(BuildContext context, PickerSheet<T> sheet) =>
     showModalBottomSheet<T>(
       context: context,

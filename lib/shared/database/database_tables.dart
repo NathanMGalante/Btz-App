@@ -1,6 +1,3 @@
-// Nomes de tabelas e colunas usados pelos DAOs, para não espalhar strings.
-
-/// Pedidos: `local_id` é a chave do aparelho; `server_uuid` chega após o sync.
 abstract final class OrdersTable {
   static const String name = 'orders';
   static const String localId = 'local_id';
@@ -21,11 +18,9 @@ abstract final class OrdersTable {
   static const String serverSnapshot = 'server_snapshot';
   static const String conflictReason = 'conflict_reason';
 
-  /// Alias da coluna calculada pelo DAO: 1 se há exclusão do pedido na fila.
   static const String pendingDeletion = 'pending_deletion';
 }
 
-/// Itens do pedido, ordenados por `position`.
 abstract final class OrderItemsTable {
   static const String name = 'order_items';
   static const String id = 'id';
@@ -37,7 +32,6 @@ abstract final class OrderItemsTable {
   static const String position = 'position';
 }
 
-/// Cache dos clientes do servidor e dos criados/editados offline.
 abstract final class CustomersTable {
   static const String name = 'customers';
   static const String uuid = 'uuid';
@@ -52,7 +46,6 @@ abstract final class CustomersTable {
   static const String conflictReason = 'conflict_reason';
 }
 
-/// Cache dos produtos do servidor e dos criados/editados offline.
 abstract final class ProductsTable {
   static const String name = 'products';
   static const String uuid = 'uuid';
@@ -67,7 +60,6 @@ abstract final class ProductsTable {
   static const String conflictReason = 'conflict_reason';
 }
 
-/// Cache só leitura dos usuários do candidato (`GET /candidate/users`).
 abstract final class UsersTable {
   static const String name = 'users';
   static const String uuid = 'uuid';
@@ -77,7 +69,6 @@ abstract final class UsersTable {
   static const String createdAt = 'created_at';
 }
 
-/// Fila FIFO de alterações a enviar; `id` define a ordem.
 abstract final class SyncQueueTable {
   static const String name = 'sync_queue';
   static const String id = 'id';
@@ -88,7 +79,6 @@ abstract final class SyncQueueTable {
   static const String createdAt = 'created_at';
 }
 
-/// Fila FIFO de clientes/produtos a enviar, antes da [SyncQueueTable].
 abstract final class CatalogSyncQueueTable {
   static const String name = 'catalog_sync_queue';
   static const String id = 'id';
@@ -100,7 +90,6 @@ abstract final class CatalogSyncQueueTable {
   static const String createdAt = 'created_at';
 }
 
-/// Preferências por usuário (ex.: tema, biometria).
 abstract final class AppSettingsTable {
   static const String name = 'app_settings';
   static const String ownerUserUuid = 'owner_user_uuid';

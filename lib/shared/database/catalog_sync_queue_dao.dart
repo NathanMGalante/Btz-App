@@ -8,8 +8,6 @@ import 'package:field_orders/shared/models/local_uuid.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Fila FIFO de clientes/produtos (R5), enviada antes da fila de pedidos.
-/// Aceita [Transaction] para gravar junto com o item.
 class CatalogSyncQueueDao {
   const CatalogSyncQueueDao(this._db);
 
@@ -17,7 +15,6 @@ class CatalogSyncQueueDao {
 
   static const String _byEntityUuid = '${CatalogSyncQueueTable.entityUuid} = ?';
 
-  /// Põe a alteração no fim da fila; payload vai como JSON.
   Future<int> enqueue({
     required String ownerUserUuid,
     required CatalogEntity entity,
@@ -33,10 +30,6 @@ class CatalogSyncQueueDao {
     CatalogSyncQueueTable.createdAt: DateTime.now().toUtc().toIso8601String(),
   });
 
-  /// Entrada mais antiga do usuário, com `payload` decodificado. Pula itens
-  /// recusados (`conflict`) e os de [skipEntityUuids] (falharam neste envio).
-  /// Relê a cada passo: [CatalogEntityDao.confirmCreate] troca o uuid das
-  /// entradas seguintes.
   Future<Map<String, Object?>?> peek(
     String ownerUserUuid, {
     Set<String> skipEntityUuids = const {},
@@ -77,9 +70,6 @@ class CatalogSyncQueueDao {
     };
   }
 
-  /// Quantos clientes/produtos do usuário estão na fila (conta itens).
-  /// [status] filtra pelo `sync_status` do item: `pending` = aguardando
-  /// envio, `conflict` = Erro/Conflito; nulo = tudo que não foi enviado.
   Future<int> countPending(String ownerUserUuid, {SyncStatus? status}) async {
     final withStatus = [
       for (final entity in CatalogEntity.values)
@@ -105,7 +95,6 @@ class CatalogSyncQueueDao {
     return rows.first['total']! as int;
   }
 
-  /// Se o item tem entrada na fila ([operation] nula = qualquer uma).
   Future<bool> has(String entityUuid, {CatalogOperation? operation}) async {
     final rows = await _db.query(
       CatalogSyncQueueTable.name,
@@ -119,8 +108,6 @@ class CatalogSyncQueueDao {
     return rows.isNotEmpty;
   }
 
-  /// Troca o payload do create/update ainda não enviado do item do usuário.
-  /// Retorna se havia essa entrada: sem ela, quem chama enfileira um update.
   Future<bool> replacePayload(
     String ownerUserUuid,
     String entityUuid,
@@ -142,8 +129,6 @@ class CatalogSyncQueueDao {
     return changed > 0;
   }
 
-  /// Edição chegou enquanto a entrada [id] estava no servidor: ela fica na
-  /// fila como update com o payload novo. Retorna se ficou.
   Future<bool> keepIfEdited(int id, Map<String, Object?> sentPayload) async {
     final changed = await _db.update(
       CatalogSyncQueueTable.name,
@@ -156,23 +141,18 @@ class CatalogSyncQueueDao {
     return changed > 0;
   }
 
-  /// Tira a entrada confirmada pelo servidor.
   Future<void> remove(int id) => _db.delete(
     CatalogSyncQueueTable.name,
     where: '${CatalogSyncQueueTable.id} = ?',
     whereArgs: [id],
   );
 
-  /// Limpa todas as entradas do item.
   Future<void> removeByEntity(String entityUuid) => _db.delete(
     CatalogSyncQueueTable.name,
     where: _byEntityUuid,
     whereArgs: [entityUuid],
   );
 
-  /// Logout "apagar": tira a fila do usuário e as linhas que ela alterou
-  /// (criadas offline ou editadas; o refresh traz de volta as do servidor),
-  /// salvo as que outro usuário também tem na fila.
   Future<void> deleteOwnerData(String ownerUserUuid) async {
     for (final entity in CatalogEntity.values) {
       await _db.rawDelete(
@@ -196,12 +176,9 @@ class CatalogSyncQueueDao {
   }
 }
 
-/// Base de `CustomersDao` e `ProductsDao`: cache do servidor que também aceita
-/// cadastro e edição offline, enfileirados em [CatalogSyncQueueDao].
 abstract class CatalogEntityDao {
   const CatalogEntityDao(this._db, this._entity);
 
-  // Clientes e produtos usam os mesmos nomes destas colunas.
   static const String _uuid = CustomersTable.uuid;
   static const String _syncStatus = CustomersTable.syncStatus;
   static const String _serverSnapshot = CustomersTable.serverSnapshot;
@@ -211,8 +188,6 @@ abstract class CatalogEntityDao {
   final Database _db;
   final CatalogEntity _entity;
 
-  /// Grava linhas do servidor (refresh, paginação). Linha `pending` ou
-  /// `conflict` fica como está: a alteração local ainda não enviada vence.
   Future<void> upsertAll(List<Map<String, Object?>> rows) async {
     final batch = _db.batch();
     for (final row in rows) {
@@ -231,10 +206,6 @@ abstract class CatalogEntityDao {
     await batch.commit(noResult: true);
   }
 
-  /// Grava item criado ou editado no aparelho e a entrada da fila numa
-  /// transação; retorna o uuid. Create ganha uuid provisório ([LocalUuid]).
-  /// Edição com create/update ainda na fila troca o payload dele (um envio só)
-  /// e tira a recusa anterior.
   Future<String> saveLocal({
     required String ownerUserUuid,
     required Map<String, Object?> row,
@@ -280,11 +251,6 @@ abstract class CatalogEntityDao {
     });
   }
 
-  /// Servidor criou o item da entrada [queueId], enviada com [sentPayload].
-  /// Numa transação troca [tempUuid] pelo uuid de [serverRow] no cache,
-  /// pedidos, itens de pedido, filas e último cliente. Edição feita durante o
-  /// POST segue na fila como update (só o uuid muda); senão grava [serverRow]
-  /// como `synced`. Produto excluído durante o POST: enfileira o delete.
   Future<void> confirmCreate({
     required String ownerUserUuid,
     required int queueId,
@@ -317,7 +283,6 @@ abstract class CatalogEntityDao {
       }
       return;
     }
-    // Refresh durante o POST pode ter gravado a linha do servidor.
     await txn.delete(_entity.table, where: _byUuid, whereArgs: [serverUuid]);
     await txn.update(
       _entity.table,
@@ -327,8 +292,6 @@ abstract class CatalogEntityDao {
     );
   });
 
-  /// Servidor aceitou o update [queueId] enviado com [sentPayload]. Sem outra
-  /// entrada do item na fila, grava [serverRow] e marca `synced`.
   Future<void> confirmSync({
     required int queueId,
     required String uuid,
@@ -348,10 +311,6 @@ abstract class CatalogEntityDao {
     );
   });
 
-  /// Servidor recusou: a entrada fica na fila, pulada até nova edição
-  /// ([saveLocal]) ou [useServer]. Com [serverSnapshot] (registro do
-  /// servidor em JSON, ex.: duplicado do 409) é conflito; sem ele, "Erro"
-  /// com [reason]. Retorna quantas linhas marcou (0 = item não existe mais).
   Future<int> markConflict(
     String uuid,
     Map<String, Object?>? serverSnapshot, {
@@ -376,11 +335,6 @@ abstract class CatalogEntityDao {
     _conflictReason: null,
   };
 
-  /// "Usar o do servidor": tira a fila de [uuid] e grava [serverRow] como
-  /// `synced`. Create em conflito ([uuid] provisório, [serverRow] = registro
-  /// que já usa o CNPJ/sku) some e tudo que apontava para ele (pedidos,
-  /// filas, último cliente) passa a apontar para o existente, como em
-  /// [confirmCreate]. Existente com alteração própria na fila fica como está.
   Future<void> useServer({
     required String uuid,
     required Map<String, Object?> serverRow,
@@ -397,8 +351,6 @@ abstract class CatalogEntityDao {
     await txn.insert(_entity.table, _synced(serverRow));
   });
 
-  /// Uuid provisório é único: troca direta, inclusive dentro do JSON da fila
-  /// de pedidos.
   Future<void> _replaceReferences(
     Transaction txn,
     String tempUuid,

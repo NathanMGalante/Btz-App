@@ -239,7 +239,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
             ],
           ],
         ),
-        // Barra fixa no rodapé: total recalculado na hora + rascunho/enviar.
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -265,8 +264,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                // O tema dá largura mínima infinita; dentro da Row isso lança
-                // erro de layout e a tela fica em branco.
                 Row(
                   children: [
                     Expanded(

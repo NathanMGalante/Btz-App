@@ -7,6 +7,7 @@ import 'package:field_orders/shared/network/api_exception.dart';
 import 'package:field_orders/shared/network/rest_client.dart';
 import 'package:field_orders/shared/providers/core_providers.dart';
 import 'package:field_orders/shared/utils/list_utils.dart';
+
 class ProductsApi {
   const ProductsApi(this._client);
 

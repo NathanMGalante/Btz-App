@@ -9,8 +9,6 @@ import 'package:field_orders/shared/widgets/app_card.dart';
 import 'package:field_orders/shared/widgets/metric_block.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 
-/// Item da lista de clientes: razão social e cidade/UF com o indicador de
-/// sync; CNPJ e telefone no bloco de métricas. Conflito e erro ganham uma linha curta.
 class CustomerCard extends StatelessWidget {
   const CustomerCard({required this.customer, this.onTap, super.key});
 
@@ -66,7 +64,6 @@ class CustomerCard extends StatelessWidget {
             if (customer.syncStatus
                 case SyncStatus.conflict || SyncStatus.rejected) ...[
               const SizedBox(height: AppSpacing.sm),
-              // Linha curta: o motivo completo fica no detalhe.
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(

@@ -5,7 +5,6 @@ import 'package:field_orders/shared/database/database_tables.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/utils/number_utils.dart';
 
-/// Produto do catálogo; vem da API e fica em cache na tabela `products`.
 class Product {
   const Product({
     required this.uuid,
@@ -20,7 +19,6 @@ class Product {
     this.serverSnapshot,
   });
 
-  /// Produto no formato da API.
   factory Product.fromMap(Map<String, dynamic> map) => Product(
     uuid: map['uuid'] as String,
     sku: map['sku'] as String,
@@ -31,7 +29,6 @@ class Product {
     createdAt: DateTime.parse(map['created_at'] as String),
   );
 
-  /// Linha da tabela `products` (`active` como 0/1).
   factory Product.fromRow(Map<String, Object?> row) {
     final snapshot = row[ProductsTable.serverSnapshot] as String?;
     return Product(
@@ -48,7 +45,6 @@ class Product {
         conflictReason: row[ProductsTable.conflictReason],
       ),
       conflictReason: row[ProductsTable.conflictReason] as String?,
-      // Snapshot fica no formato da API ([toMap]).
       serverSnapshot: snapshot == null
           ? null
           : Product.fromMap(jsonDecode(snapshot) as Map<String, dynamic>),
@@ -59,19 +55,15 @@ class Product {
   final String sku;
   final String name;
 
-  /// `null` = sigla fora do enum da API (produto antigo); o form obriga trocar.
   final ProductUnit? unit;
 
-  /// A API manda string (`"18.90"`); aqui vira número.
   final num price;
   final bool isActive;
   final DateTime createdAt;
   final SyncStatus syncStatus;
 
-  /// Motivo do servidor no `conflict` e no `rejected`.
   final String? conflictReason;
 
-  /// Produto do servidor que já usa o sku (409), para comparar no `conflict`.
   final Product? serverSnapshot;
 
   Map<String, dynamic> toMap() => {
@@ -88,14 +80,12 @@ class Product {
     ProductsTable.uuid: uuid,
     ProductsTable.sku: sku,
     ProductsTable.productName: name,
-    // Coluna NOT NULL: sigla desconhecida fica vazia até o produto ser editado.
     ProductsTable.unit: unit?.code ?? '',
     ProductsTable.price: price,
     ProductsTable.active: isActive ? 1 : 0,
     ProductsTable.createdAt: createdAt.toUtc().toIso8601String(),
   };
 
-  /// Corpo de POST/PUT `/candidate/products` (`price` numérico).
   Map<String, dynamic> toPayload() => {
     'sku': sku,
     'name': name,

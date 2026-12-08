@@ -1,5 +1,3 @@
-// SQL literal de propósito: migration aplicada não muda, mesmo se as
-// constantes de [database_tables.dart] forem renomeadas depois.
 const List<String> migrationV1 = [
   '''
   CREATE TABLE orders (

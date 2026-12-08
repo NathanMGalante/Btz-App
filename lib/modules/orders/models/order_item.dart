@@ -1,6 +1,5 @@
 import 'package:field_orders/shared/utils/number_utils.dart';
 
-/// Mesmas chaves na API e na tabela `order_items`.
 class OrderItem {
   const OrderItem({
     required this.productUuid,
@@ -22,7 +21,6 @@ class OrderItem {
   final String productName;
   final int quantity;
 
-  /// A API manda string (`"18.90"`); aqui vira número.
   final num unitPrice;
   final int position;
 

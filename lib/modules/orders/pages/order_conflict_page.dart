@@ -11,10 +11,6 @@ import 'package:field_orders/shared/utils/formatters.dart';
 import 'package:field_orders/shared/widgets/notice_banner.dart';
 import 'package:field_orders/shared/widgets/version_compare.dart';
 
-/// Resolução de conflito de versão (R8, E35): compara a versão do aparelho
-/// com a do servidor e oferece manter, usar a do servidor ou editar e
-/// reenviar. [order] vem de `findOrder`, com `serverSnapshot`. Pedido
-/// recusado ("Erro") não passa por aqui: corrige-se pelo detalhe.
 class OrderConflictPage extends ConsumerStatefulWidget {
   const OrderConflictPage({
     required this.order,
@@ -24,8 +20,6 @@ class OrderConflictPage extends ConsumerStatefulWidget {
 
   final Order order;
 
-  /// Conflito de versão (E35) com DELETE na fila: "Manter a minha" exclui
-  /// mesmo assim e "Usar a do servidor" mantém o pedido.
   final bool isDeletion;
 
   @override
@@ -35,8 +29,6 @@ class OrderConflictPage extends ConsumerStatefulWidget {
 class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
   bool _isSaving = false;
 
-  /// [shouldKeepMine] = "Manter a minha" (reenvia com a versão do servidor);
-  /// senão "Usar a do servidor" (descarta a alteração local).
   Future<void> _resolve({required bool shouldKeepMine}) async {
     setState(() => _isSaving = true);
     try {
@@ -49,8 +41,6 @@ class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
-  /// Abre o formulário com a minha versão; salvar reenvia com a versão do
-  /// servidor (`ordersRepository.update`) e fecha o conflito.
   Future<void> _editAndResend() async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => OrderFormPage(order: widget.order)),
@@ -71,10 +61,8 @@ class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
   @override
   Widget build(BuildContext context) {
     final mine = widget.order;
-    // Conflito sempre traz o snapshot (`SyncStatus.fromColumns`).
     final server = mine.serverSnapshot!;
     final reason = mine.conflictReason;
-    // Edição precisa dos itens e de rascunho no servidor (`canEdit`).
     final canEdit = !widget.isDeletion && mine.canEdit && mine.items.isNotEmpty;
 
     return Scaffold(
@@ -132,7 +120,6 @@ class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
           ],
         ],
       ),
-      // Ações fixas no rodapé, como no componente VersionCompare.
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),

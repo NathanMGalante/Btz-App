@@ -9,7 +9,6 @@ import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/utils/list_utils.dart';
 import 'package:field_orders/shared/utils/number_utils.dart';
 
-/// Pedido como o app usa: vem da API ou do SQLite e guarda o estado de sync (R7).
 class Order {
   const Order({
     this.localId,
@@ -32,7 +31,6 @@ class Order {
     this.isPendingDeletion = false,
   });
 
-  /// Pedido no formato da API.
   factory Order.fromMap(Map<String, dynamic> map) {
     final customer = map['customer'] as Map<String, dynamic>;
     final seller = map['seller'] as Map<String, dynamic>?;
@@ -53,7 +51,6 @@ class Order {
     );
   }
 
-  /// Linha da tabela `orders`; [items] vêm de `order_items`.
   factory Order.fromRow(
     Map<String, Object?> row, {
     List<Map<String, Object?>> items = const [],
@@ -87,13 +84,11 @@ class Order {
     );
   }
 
-  /// Total calculado no aparelho; soma em centavos evita `0.1 + 0.2`.
   static num totalOf(List<OrderItem> items) =>
       items.fold(0, (sum, item) => sum + item.subtotalInCents) / 100;
 
   final int? localId;
 
-  /// Nulo enquanto o pedido criado offline não chega ao servidor.
   final String? serverUuid;
   final OrderStatus status;
   final String customerUuid;
@@ -103,7 +98,6 @@ class Order {
   final String? sellerName;
   final String? notes;
 
-  /// A API manda string (`"50.85"`); aqui vira número.
   final num total;
   final int? version;
   final DateTime createdAt;
@@ -111,39 +105,27 @@ class Order {
   final SyncStatus syncStatus;
   final List<OrderItem> items;
 
-  /// Versão do servidor guardada no conflito de versão (E35).
   final Order? serverSnapshot;
 
-  /// Mensagem do servidor quando ele recusou a alteração (422, 409 E34,
-  /// 404) ou o cadastro do pedido sumiu; nula no conflito de versão (E35).
   final String? conflictReason;
 
-  /// Exclusão do pedido está na fila; no conflito, a tela fala de exclusão.
   final bool isPendingDeletion;
 
   bool get isCreatedOffline => serverUuid == null;
 
-  /// Recusado pelo servidor ("Erro"): sem versão para comparar, só o motivo.
   bool get isRejected => syncStatus == SyncStatus.rejected;
 
-  /// Status que decide se dá para editar ou excluir. No conflito vale o do
-  /// servidor; recusado após "Enviar" está `sent` só no aparelho: no
-  /// servidor ainda é rascunho.
   OrderStatus get editableStatus => switch (syncStatus) {
     SyncStatus.conflict => serverSnapshot?.status ?? status,
     SyncStatus.rejected when status == OrderStatus.sent => OrderStatus.draft,
     _ => status,
   };
 
-  /// Status mostrado no card e no detalhe. Enviado/faturado ainda não
-  /// sincronizado (pendente ou em conflito) aparece "Pendente": o servidor
-  /// ainda não aceitou.
   String get displayStatusLabel =>
       syncStatus != SyncStatus.synced && status != OrderStatus.draft
       ? SyncStatus.pending.label
       : status.label;
 
-  /// Conflito e recusa também: editar e salvar reenvia.
   bool get canEdit => editableStatus == OrderStatus.draft;
 
   static const invalidTransitionMessage = 'Mudança de status não permitida.';
@@ -151,9 +133,6 @@ class Order {
       'Só o dono do pedido ou o administrador pode enviá-lo.';
   static const onlyAdminInvoicesMessage = 'Só o administrador pode faturar.';
 
-  /// Regra única de status, igual à API: draft → sent (dono ou admin);
-  /// sent → invoiced (só admin). Motivo de [user] não poder levar o pedido
-  /// a [target]; `null` quando pode.
   String? statusChangeBlockReason(User user, OrderStatus target) {
     if (status.next != target) return invalidTransitionMessage;
     return switch (target) {
@@ -164,13 +143,11 @@ class Order {
     };
   }
 
-  /// Destinos que [user] pode escolher agora (vazio ou um só).
   List<OrderStatus> allowedStatusTargets(User user) => [
     for (final target in OrderStatus.values)
       if (statusChangeBlockReason(user, target) == null) target,
   ];
 
-  /// Campos que diferem de [other] (diff do conflito).
   Set<OrderField> differencesFrom(Order other) => {
     if (status != other.status) OrderField.status,
     if (customerUuid != other.customerUuid) OrderField.customer,
@@ -178,7 +155,6 @@ class Order {
     if (!hasSameItems(items, other.items)) OrderField.items,
   };
 
-  /// Formato da API; também é o que vai para `server_snapshot`.
   Map<String, dynamic> toMap() => {
     'uuid': serverUuid,
     'status': status.name,
@@ -198,7 +174,6 @@ class Order {
     'items': items.map((item) => item.toMap()).toList(),
   };
 
-  /// Colunas de `orders`. Datas em ISO-8601 UTC: a ordenação é por texto.
   Map<String, Object?> toRow() => {
     if (localId != null) OrdersTable.localId: localId,
     OrdersTable.serverUuid: serverUuid,
@@ -215,7 +190,6 @@ class Order {
     OrdersTable.updatedAt: updatedAt.toUtc().toIso8601String(),
   };
 
-  /// [shouldClearNotes] apaga a observação (`notes: null` sozinho mantém a atual).
   Order copyWith({
     OrderStatus? status,
     String? customerUuid,
@@ -248,7 +222,6 @@ class Order {
     isPendingDeletion: isPendingDeletion,
   );
 
-  /// Mesmo produto e quantidade, na mesma ordem.
   static bool hasSameItems(List<OrderItem> a, List<OrderItem> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {

@@ -35,19 +35,16 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
 
   bool _isDeleting = false;
 
-  /// Abre a edição; se salvou, mostra os dados novos.
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<Product>(
       MaterialPageRoute(builder: (_) => ProductFormPage(product: _product)),
     );
     if (updated == null || !mounted) return;
-    // Relê do cache para o indicador mostrar o estado novo (pendente).
     await _reload(updated);
     if (!mounted) return;
     widget.onSaved?.call();
   }
 
-  /// Relê [product] do cache; fora dele, mostra [product] como está.
   Future<void> _reload(Product product) async {
     final found = await ref
         .read(productsRepositoryProvider)
@@ -55,11 +52,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
     if (mounted) setState(() => _product = found ?? product);
   }
 
-  /// Trava "Usar o do servidor" enquanto grava.
   bool _isUsingServer = false;
 
-  /// "Usar o do servidor": descarta a minha versão e mostra o produto do
-  /// servidor. Edição que sumiu do servidor (404) ou sem conexão vira aviso.
   Future<void> _useServer() async {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isUsingServer = true);
@@ -78,8 +72,6 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
     }
   }
 
-  /// Confirma e exclui no aparelho (o envio vai na fila); volta para a lista
-  /// recarregada.
   Future<void> _delete() async {
     final isConfirmed = await showDialog<bool>(
       context: context,
@@ -119,7 +111,6 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Fim do envio: relê o produto para o indicador sair de Pendente.
     ref.listen(syncControllerProvider.select((sync) => sync.isSyncing), (
       wasSyncing,
       isSyncing,
@@ -213,7 +204,6 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
             title: 'Produto',
             rows: [
               InfoRow(label: 'Nome', value: product.name),
-              // Valor em fonte de código como na lista.
               InfoRow(
                 label: 'SKU',
                 value: product.sku,
@@ -251,7 +241,6 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
   }
 }
 
-/// Campos comparados no conflito de produto.
 List<CompareField> _compareFields(Product mine, Product server) {
   String unit(Product product) => product.unit?.code ?? '—';
   String situation(Product product) => product.isActive ? 'Ativo' : 'Inativo';

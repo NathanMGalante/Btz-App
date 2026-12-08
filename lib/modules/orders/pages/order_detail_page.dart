@@ -23,9 +23,6 @@ import 'package:field_orders/shared/widgets/notice_banner.dart';
 import 'package:field_orders/shared/widgets/section_box.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 
-/// Detalhe do pedido com itens. Lê do SQLite; online, atualiza antes com
-/// `GET /orders/{uuid}` (a lista não traz itens). Daqui saem editar, a
-/// única ação de status permitida ao usuário e resolver conflito.
 class OrderDetailPage extends ConsumerStatefulWidget {
   const OrderDetailPage({required this.localId, super.key});
 
@@ -40,13 +37,10 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
   bool _isLoading = true;
   String? _loadError;
 
-  /// Aviso quando a atualização online falhou e a tela mostra o cache.
   String? _cacheNotice;
 
-  /// Trava o Excluir enquanto a exclusão grava.
   bool _isDeleting = false;
 
-  /// Trava a ação de status enquanto grava.
   bool _isChangingStatus = false;
 
   @override
@@ -55,8 +49,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     unawaited(_load());
   }
 
-  /// Lê o pedido pelo controller; falha online mantém o cache na tela.
-  /// Com pedido na tela, recarrega sem trocar pelo loading.
   Future<void> _load() async {
     setState(() {
       _isLoading = _order == null;
@@ -83,7 +75,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     }
   }
 
-  /// Edita o rascunho; se salvou, relê o pedido do cache.
   Future<void> _edit(Order order) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => OrderFormPage(order: order)),
@@ -91,7 +82,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     if (saved ?? false) await _load();
   }
 
-  /// Pedido novo com o mesmo cliente e itens; salvo, volta para a lista.
   Future<void> _repeat(Order order) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => OrderFormPage(repeat: order)),
@@ -99,8 +89,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     if ((saved ?? false) && mounted) Navigator.of(context).pop();
   }
 
-  /// Abre a resolução e relê o pedido na volta (resolvido ou não). Pedido
-  /// descartado não existe mais: volta para a lista.
   Future<void> _resolveConflict(Order order) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -121,8 +109,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     await _load();
   }
 
-  /// Confirma e leva o pedido a [target]; grava local e entra na fila.
-  /// Regra violada (repositório) vira SnackBar.
   Future<void> _changeStatus(Order order, OrderStatus target) async {
     final isSend = target == OrderStatus.sent;
     final isConfirmed = await showDialog<bool>(
@@ -164,8 +150,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     }
   }
 
-  /// Confirma e exclui o rascunho (offline entra na fila). Sucesso volta
-  /// para a lista, que recarrega na volta.
   Future<void> _delete(Order order) async {
     final isConfirmed = await showDialog<bool>(
       context: context,
@@ -211,7 +195,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Fim do envio (como na lista): relê o pedido para o chip e o status.
     ref.listen(syncControllerProvider.select((sync) => sync.isSyncing), (
       wasSyncing,
       isSyncing,
@@ -220,13 +203,9 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     });
     final order = _order;
     final user = ref.watch(sessionControllerProvider).user;
-    // Edição precisa dos itens: sem eles (nunca baixados, offline), salvar
-    // gravaria o pedido vazio.
     final canEdit = order != null && order.canEdit && order.items.isNotEmpty;
     final isConflict = order?.syncStatus == SyncStatus.conflict;
-    // Erro: a ação principal é corrigir (editar reenvia).
     final canFix = (order?.isRejected ?? false) && canEdit;
-    // Regra da API: rascunho → Enviar (dono/admin); enviado → Faturar (admin).
     final target = order == null || user == null || isConflict || canFix
         ? null
         : order.allowedStatusTargets(user).firstOrNull;
@@ -235,7 +214,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       appBar: AppBar(
         title: const Text('Pedido'),
         actions: [
-          // Precisa dos itens, como a edição.
           if (order != null && order.items.isNotEmpty)
             IconButton(
               tooltip: 'Repetir pedido',
@@ -248,7 +226,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
               onPressed: () => unawaited(_edit(order)),
               icon: const Icon(Icons.edit_outlined),
             ),
-          // Só rascunho sem conflito de versão; offline também.
           if (order != null && order.canEdit)
             IconButton(
               tooltip: 'Excluir pedido',
@@ -270,7 +247,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                 notice: _cacheNotice,
               ),
             ),
-      // Barra só com a ação permitida; sem ação, sem barra.
       bottomNavigationBar:
           order == null || (!isConflict && !canFix && target == null)
           ? null
@@ -310,8 +286,6 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
   }
 }
 
-/// Conteúdo do detalhe em seções com borda: topo com total e andamento,
-/// Cliente, Itens e Informações.
 class _OrderDetailBody extends StatelessWidget {
   const _OrderDetailBody({
     required this.order,
@@ -321,7 +295,6 @@ class _OrderDetailBody extends StatelessWidget {
 
   final Order order;
 
-  /// Admin vê o vendedor, como na lista.
   final bool showSeller;
   final String? notice;
 
@@ -350,7 +323,6 @@ class _OrderDetailBody extends StatelessWidget {
           NoticeBanner(type: NoticeType.warning, message: notice!),
           const SizedBox(height: AppSpacing.lg),
         ],
-        // Motivo do conflito ou do erro enquanto não é resolvido.
         if (order.syncStatus != SyncStatus.synced &&
             order.conflictReason != null) ...[
           NoticeBanner(
@@ -359,7 +331,6 @@ class _OrderDetailBody extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        // Topo: código, status, total em destaque e andamento.
         SectionBox(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
@@ -381,7 +352,6 @@ class _OrderDetailBody extends StatelessWidget {
                       style: AppTheme.code(colors.inkMuted),
                     ),
                   OrderStatusPill(order: order),
-                  // R7: situação do envio, sempre visível.
                   SyncStatusChip(status: order.syncStatus, showLabel: true),
                 ],
               ),
@@ -443,7 +413,6 @@ class _OrderDetailBody extends StatelessWidget {
                   style: muted,
                 ),
               ),
-            // Nome e "3 × R$ 24,00" à esquerda, subtotal à direita.
             for (final item in order.items)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -475,7 +444,6 @@ class _OrderDetailBody extends StatelessWidget {
                   ],
                 ),
               ),
-            // Rodapé: quantidade de itens e total.
             Container(
               color: colors.surfaceSunken,
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -510,8 +478,6 @@ class _OrderDetailBody extends StatelessWidget {
   }
 }
 
-/// Andamento Rascunho → Enviado → Faturado: etapa atual e anteriores na cor
-/// do status, seguintes apagadas.
 class _StatusTimeline extends StatelessWidget {
   const _StatusTimeline({required this.order});
 
@@ -534,7 +500,6 @@ class _StatusTimeline extends StatelessWidget {
               if (step.index > 0)
                 Expanded(
                   child: Padding(
-                    // Traço na altura do meio do ícone.
                     padding: const EdgeInsets.only(
                       top:
                           (AppSizes.iconSmall - AppSizes.progressStrokeSmall) /

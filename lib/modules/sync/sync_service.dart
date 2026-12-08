@@ -20,7 +20,6 @@ import 'package:field_orders/shared/network/api_constants.dart';
 import 'package:field_orders/shared/network/api_exception.dart';
 import 'package:field_orders/shared/utils/api_field_names.dart';
 
-/// Envia a fila do catálogo (R5) e depois a de pedidos (R6, R8).
 class SyncService {
   const SyncService(
     this._ordersDao,
@@ -60,12 +59,6 @@ class SyncService {
     if (catalogFailure != null) throw catalogFailure;
   }
 
-  /// Clientes/produtos em ordem FIFO. Falha de rede para tudo e deixa a
-  /// entrada intacta; 409 (CNPJ/sku duplicado) vira conflito com o registro
-  /// do servidor que já usa o valor; 422 e PUT 404 viram "Erro" com o
-  /// motivo; 404 no DELETE = já excluído; outros erros (5xx, 401 = chave
-  /// inválida: cliente `public`, não derruba a sessão) só tiram o item deste
-  /// envio. Retorna o primeiro erro que não é de rede.
   Future<ApiException?> _runCatalog(
     String ownerUserUuid, {
     required bool Function() canContinue,
@@ -109,8 +102,6 @@ class SyncService {
           continue;
         }
         firstFailure ??= error;
-        // PUT 404: excluído no servidor (ex.: outro aparelho). Uuid local
-        // nunca existiu lá: não é "não existe mais".
         final isGone =
             operation == CatalogOperation.update &&
             error.status == HttpStatus.notFound &&
@@ -136,7 +127,6 @@ class SyncService {
     return firstFailure;
   }
 
-  /// Faz a chamada da [operation] e grava a resposta do servidor no cache.
   Future<void> _sendCatalog({
     required String ownerUserUuid,
     required int queueId,
@@ -178,15 +168,11 @@ class SyncService {
           },
         );
       case CatalogOperation.delete:
-        // Só produto tem exclusão na API.
         await _productsApi.delete(uuid);
         await _productsDao.confirmDelete(queueId: queueId, uuid: uuid);
     }
   }
 
-  /// Item recusado fica com [reason] (e [snapshot], se há o que comparar) e
-  /// o peek passa a pulá-lo. Sem linha (produto excluído durante o POST,
-  /// DELETE recusado) não há onde marcar: a entrada sai da fila.
   Future<void> _rejectCatalog(
     int queueId,
     CatalogEntity entity,
@@ -199,9 +185,6 @@ class SyncService {
     if (marked == 0) await _catalogQueueDao.remove(queueId);
   }
 
-  /// Registro do servidor (formato da API) que já usa o CNPJ/sku do payload
-  /// recusado pelo 409, fora o próprio [uuid]; null se não achou (vira
-  /// "Erro"). Falha de rede para o envio.
   Future<Map<String, Object?>?> _findDuplicate(
     CatalogEntity entity,
     String uuid,
@@ -221,8 +204,6 @@ class SyncService {
         case CatalogEntity.product:
           final sku = (payload['sku'] as String?)?.toLowerCase();
           if (sku == null) return null;
-          // shortcut: só a 1ª página da busca; sku exato com muitos parecidos
-          // pode ficar de fora e virar "Erro". Paginar se acontecer.
           final found = await _productsApi.list(search: sku);
           return found.data
               .where(
@@ -243,17 +224,6 @@ class SyncService {
     CatalogEntity.product => _productsDao,
   };
 
-  /// Processa a fila de pedidos de [ownerUserUuid] em ordem; cada item sai só depois do
-  /// 2xx e então chama [onSent]. 401 e falha de rede param tudo e deixam o item
-  /// intacto. 409 E35 vira conflito com a versão do servidor; recusa (422,
-  /// 409 E34, 404) vira "Erro" com o motivo; 404 na exclusão = já excluído,
-  /// apaga o local; outros erros (5xx...) só tiram aquele pedido deste
-  /// envio. O primeiro erro que não é E35 é relançado no fim.
-  /// [canContinue] é conferido antes de cada item: troca de usuário ou
-  /// sessão sem sync para a fila sem enviar nada em nome do anterior.
-  /// Pedido que aponta para cliente/produto ainda com uuid provisório
-  /// ([LocalUuid]) fica pendente, sem marcar, até o catálogo confirmar ou o
-  /// usuário resolver o conflito/erro do cadastro; cadastro sumido = "Erro".
   Future<void> _runOrders(
     String ownerUserUuid, {
     required bool Function() canContinue,
@@ -289,7 +259,6 @@ class SyncService {
       final operation = SyncOperation.values.byName(
         entry[SyncQueueTable.operation]! as String,
       );
-      // Marca antes de ler: exclusão a partir daqui vai para a fila.
       final isCreate = operation == SyncOperation.create;
       if (isCreate) _ordersDao.markSendingCreate(localId);
 
@@ -298,7 +267,6 @@ class SyncService {
           localId,
           ownerUserUuid: ownerUserUuid,
         );
-        // Excluído entre o peek e a leitura: fila saiu junto, nada a enviar.
         if (row == null) continue;
         final order = Order.fromRow(row);
         try {
@@ -321,7 +289,6 @@ class SyncService {
             await onSent?.call();
             continue;
           }
-          // Conflito marcado: o peek passa a pular o pedido até o usuário resolver.
           if (error.status == ApiConstants.conflictStatus &&
               await _markIfStale(order, ownerUserUuid)) {
             continue;
@@ -330,7 +297,6 @@ class SyncService {
           if (error.status == ApiConstants.conflictStatus ||
               error.status == ApiConstants.validationStatus ||
               error.status == HttpStatus.notFound) {
-            // Sem snapshot = "Erro": não há versão para comparar.
             await _ordersDao.markConflict(
               localId,
               null,
@@ -366,9 +332,6 @@ class SyncService {
     ..._productUuids(payload),
   ].any(LocalUuid.isLocal);
 
-  /// Motivo do "Erro" se algum cliente/produto provisório do [payload] não
-  /// existe mais no cache; null = espera o catálogo (pendente, em conflito
-  /// ou em erro).
   Future<String?> _missingLocalRefReason(Map<String, dynamic> payload) async {
     for (final uuid in _customerUuids(payload).where(LocalUuid.isLocal)) {
       if (await _customersDao.findByUuid(uuid) == null) {
@@ -383,9 +346,6 @@ class SyncService {
     return rows.length < productUuids.length ? productGoneMessage : null;
   }
 
-  /// Faz a chamada da [operation] e grava a resposta do servidor no pedido.
-  /// A `version` sai da linha do pedido, não do payload da fila: depois de
-  /// "Manter a minha" ela é a do servidor.
   Future<void> _send({
     required String ownerUserUuid,
     required int queueId,
@@ -399,7 +359,6 @@ class SyncService {
     switch (operation) {
       case SyncOperation.delete:
         await _api.delete(order.serverUuid!, order.version!);
-        // Fila do pedido sai junto (ON DELETE CASCADE).
         await _ordersDao.delete(localId, ownerUserUuid: ownerUserUuid);
         return;
       case SyncOperation.create:
@@ -417,8 +376,6 @@ class SyncService {
     );
   }
 
-  /// O envelope do 409 não traz o código: E35 (versão desatualizada) é
-  /// confirmado comparando a versão do servidor; igual = E34.
   Future<bool> _markIfStale(Order order, String ownerUserUuid) async {
     final serverUuid = order.serverUuid;
     if (serverUuid == null) return false;

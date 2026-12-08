@@ -6,8 +6,6 @@ import 'package:field_orders/shared/models/catalog_operation.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Cache local dos produtos do servidor e dos criados/editados offline.
-/// `active` é gravado como 0/1.
 class ProductsDao extends CatalogEntityDao {
   const ProductsDao(this._db) : super(_db, CatalogEntity.product);
 
@@ -15,11 +13,6 @@ class ProductsDao extends CatalogEntityDao {
 
   static const String _byUuid = '${ProductsTable.uuid} = ?';
 
-  /// Produtos em ordem de nome, como a API devolve (a página N do cache
-  /// corresponde à página N baixada); uuid desempata nomes iguais.
-  /// [search] filtra por nome ou sku; [isActiveOnly] esconde os inativos.
-  /// [isUnsyncedOnly] mostra só pendentes, com erro ou em conflito.
-  /// Produto com exclusão na fila some, salvo se a exclusão foi recusada.
   Future<List<Map<String, Object?>>> fetchPage({
     required int limit,
     required int offset,
@@ -57,10 +50,8 @@ class ProductsDao extends CatalogEntityDao {
     );
   }
 
-  /// Abaixo do limite de 999 variáveis por query das versões antigas do SQLite.
   static const _maxUuidsPerQuery = 500;
 
-  /// Produtos com estes [uuids]; os ausentes do cache ficam de fora.
   Future<List<Map<String, Object?>>> fetchByUuids(Set<String> uuids) async {
     final list = uuids.toList();
     final rows = <Map<String, Object?>>[];
@@ -78,7 +69,6 @@ class ProductsDao extends CatalogEntityDao {
     return rows;
   }
 
-  /// Linha do produto com este [sku], ou null.
   Future<Map<String, Object?>?> findBySku(String sku) async {
     final rows = await _db.query(
       ProductsTable.name,
@@ -89,7 +79,6 @@ class ProductsDao extends CatalogEntityDao {
     return rows.isEmpty ? null : rows.first;
   }
 
-  /// Se outro produto (uuid diferente de [exceptUuid]) tem este [sku].
   Future<bool> hasSku(String sku, {required String exceptUuid}) async {
     final rows = await _db.query(
       ProductsTable.name,
@@ -101,9 +90,6 @@ class ProductsDao extends CatalogEntityDao {
     return rows.isNotEmpty;
   }
 
-  /// Exclusão feita no aparelho, numa transação. Produto só local (create na
-  /// fila) sai junto com as entradas; senão fica `pending` com o delete na
-  /// fila no lugar dos updates pendentes.
   Future<void> deleteLocal({
     required String ownerUserUuid,
     required String uuid,
@@ -135,7 +121,6 @@ class ProductsDao extends CatalogEntityDao {
     );
   });
 
-  /// Servidor excluiu (ou já não tinha, 404): tira a entrada e o produto.
   Future<void> confirmDelete({required int queueId, required String uuid}) =>
       _db.transaction((txn) async {
         await CatalogSyncQueueDao(txn).remove(queueId);

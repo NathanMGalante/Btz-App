@@ -12,8 +12,6 @@ import 'package:field_orders/shared/network/api_constants.dart';
 import 'package:field_orders/shared/network/api_exception.dart';
 import 'package:field_orders/shared/utils/api_field_names.dart';
 
-/// Lista sempre do cache SQLite; cadastro e edição gravam local, entram na
-/// fila do catálogo e avisam [localChanges] (o sync envia se online).
 class CustomersRepository {
   CustomersRepository(this._dao, this._api);
 
@@ -21,12 +19,10 @@ class CustomersRepository {
   final CustomersApi _api;
   final _localChanges = StreamController<void>.broadcast();
 
-  /// Emite a cada alteração local da fila; o sync escuta para enviar na hora.
   Stream<void> get localChanges => _localChanges.stream;
 
   void dispose() => _localChanges.close();
 
-  /// [page] começa em 1; [isUnsyncedOnly] para o chip "Não sincronizados".
   Future<List<Customer>> fetchPage({
     required int page,
     String? search,
@@ -41,9 +37,6 @@ class CustomersRepository {
     return rows.map(Customer.fromMap).toList();
   }
 
-  /// Cliente do cache, ou null se não existe mais. Uuid provisório que o sync
-  /// já trocou pelo do servidor: acha pelo [document] (CNPJ).
-  // shortcut: supõe CNPJ único no cache; se repetir, gravar o par temp→servidor.
   Future<Customer?> findByUuid(String uuid, {String? document}) async {
     final row =
         await _dao.findByUuid(uuid) ??
@@ -53,7 +46,6 @@ class CustomersRepository {
     return row == null ? null : Customer.fromMap(row);
   }
 
-  /// Baixa a [page] do servidor para o cache. Retorna se há próxima página.
   Future<bool> refresh({required int page, String? search}) async {
     final response = await _api.list(page: page, search: search);
     await _dao.upsertAll(
@@ -62,18 +54,12 @@ class CustomersRepository {
     return response.meta?.hasNextPage ?? false;
   }
 
-  /// Cria ([isNew]) ou edita. Retorna erros por campo (chave = campo da API)
-  /// ou null se salvou. [isOnline] com item já sincronizado: chama a API e
-  /// grava o retorno como synced; recusa (409/422) não grava nada; sem
-  /// resposta do servidor cai no caminho offline. Offline: CNPJ repetido no
-  /// cache é erro; senão grava pendente na fila.
   Future<Map<String, String>?> save(
     Customer customer, {
     required bool isNew,
     required bool isOnline,
     required String ownerUserUuid,
   }) async {
-    // Pendente ou recusado tem fila: a edição segue nela, na ordem.
     if (isOnline && (isNew || customer.syncStatus == SyncStatus.synced)) {
       try {
         final saved = await (isNew
@@ -103,8 +89,6 @@ class CustomersRepository {
 
   static const duplicateDocumentMessage = 'Já existe um cliente com este CNPJ.';
 
-  /// Grava o cliente novo como pendente; retorna o uuid provisório
-  /// (`local-…`), trocado pelo do servidor no sync.
   Future<String> create(
     Customer customer, {
     required String ownerUserUuid,
@@ -119,10 +103,6 @@ class CustomersRepository {
     return uuid;
   }
 
-  /// "Usar o do servidor" no conflito/erro: descarta a alteração local e a
-  /// fila. Create em conflito vira o cliente que já tem o CNPJ (pedidos
-  /// pendentes passam a usá-lo e saem no próximo sync); edição volta ao
-  /// cliente do servidor (GET; 404 sobe como [ApiException]).
   Future<void> useServerVersion(Customer customer) async {
     final server = LocalUuid.isLocal(customer.uuid)
         ? customer.serverSnapshot ??
@@ -132,8 +112,6 @@ class CustomersRepository {
     _localChanges.add(null);
   }
 
-  /// Grava a edição como pendente ("Editar e reenviar"). Cliente em
-  /// conflito/erro sai dele e é reenviado com estes dados.
   Future<void> update(
     Customer customer, {
     required String ownerUserUuid,

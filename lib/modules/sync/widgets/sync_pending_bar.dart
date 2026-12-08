@@ -12,7 +12,6 @@ class SyncPendingBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
-    // Nada a mostrar: não ocupa espaço na lista.
     if (sync.pendingCount == 0 &&
         sync.attentionCount == 0 &&
         sync.lastError == null &&
@@ -66,7 +65,6 @@ class SyncPendingBar extends ConsumerWidget {
   }
 }
 
-/// Moldura da faixa: ícone, resumo, apoio, linha de atenção e ação opcional.
 class _Bar extends StatelessWidget {
   const _Bar({
     required this.icon,

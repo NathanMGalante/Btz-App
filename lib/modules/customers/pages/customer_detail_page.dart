@@ -22,16 +22,11 @@ import 'package:field_orders/shared/widgets/section_box.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 import 'package:field_orders/shared/widgets/version_compare.dart';
 
-/// Informações do cliente: indicador de sync, cabeçalho e linhas rótulo/valor
-/// em seções com borda. Editar salva no aparelho (funciona offline). Erro do
-/// servidor mostra o motivo e se corrige editando; conflito (CNPJ já
-/// cadastrado) compara com o do servidor.
 class CustomerDetailPage extends ConsumerStatefulWidget {
   const CustomerDetailPage({required this.customer, this.onSaved, super.key});
 
   final Customer customer;
 
-  /// Chamado após cada edição salva (a lista recarrega).
   final VoidCallback? onSaved;
 
   @override
@@ -41,13 +36,11 @@ class CustomerDetailPage extends ConsumerStatefulWidget {
 class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
   late Customer _customer = widget.customer;
 
-  /// Abre a edição; se salvou, mostra os dados novos.
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<Customer>(
       MaterialPageRoute(builder: (_) => CustomerFormPage(customer: _customer)),
     );
     if (updated == null || !mounted) return;
-    // Relê do cache para o indicador mostrar o estado novo (pendente).
     await _reload(updated);
     if (!mounted) return;
     ref
@@ -56,7 +49,6 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
     widget.onSaved?.call();
   }
 
-  /// Relê [customer] do cache; fora dele, mostra [customer] como está.
   Future<void> _reload(Customer customer) async {
     final saved =
         await ref
@@ -66,11 +58,8 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
     if (mounted) setState(() => _customer = saved);
   }
 
-  /// Trava "Usar o do servidor" enquanto grava.
   bool _isUsingServer = false;
 
-  /// "Usar o do servidor": descarta a minha versão e mostra o cliente do
-  /// servidor. Edição que sumiu do servidor (404) ou sem conexão vira aviso.
   Future<void> _useServer() async {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isUsingServer = true);
@@ -89,8 +78,6 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
     }
   }
 
-  /// Escolhe o cliente na aba Pedidos (grava a preferência, como o picker),
-  /// fecha o detalhe e troca para a aba.
   Future<void> _viewOrders() async {
     final orders = ref.read(ordersControllerProvider.notifier);
     ref.read(homeTabProvider.notifier).select(HomeTab.orders);
@@ -100,7 +87,6 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Fim do envio: relê o cliente para o indicador sair de Pendente.
     ref.listen(syncControllerProvider.select((sync) => sync.isSyncing), (
       wasSyncing,
       isSyncing,
@@ -184,7 +170,6 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
           _CustomerInfo(customer: _customer),
         ],
       ),
-      // Lê do cache: funciona offline.
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -199,7 +184,6 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
   }
 }
 
-/// Campos comparados no conflito de cliente.
 List<CompareField> _compareFields(Customer mine, Customer server) {
   String location(Customer customer) {
     final value = [customer.city, customer.state].whereType<String>().join('/');
@@ -214,7 +198,6 @@ List<CompareField> _compareFields(Customer mine, Customer server) {
       server: Formatters.cnpj(server.document),
     ),
     (label: 'Cidade/UF', mine: location(mine), server: location(server)),
-    // Mesma máscara dos dois lados: só a máscara diferente não destaca.
     (
       label: 'Telefone',
       mine: _phoneLabel(mine.phone),
@@ -225,19 +208,15 @@ List<CompareField> _compareFields(Customer mine, Customer server) {
 
 final _phoneFormatter = PhoneInputFormatter();
 
-/// Telefone com máscara; vazio vira "—".
 String _phoneLabel(String? phone) => phone == null || phone.isEmpty
     ? '—'
     : _phoneFormatter.mask(_phoneFormatter.normalize(phone));
 
-/// Cabeçalho (iniciais, razão social, CNPJ em fonte de código) e linhas de
-/// cidade/UF, telefone e cadastro. Tocar no CNPJ ou no telefone copia o valor.
 class _CustomerInfo extends StatelessWidget {
   const _CustomerInfo({required this.customer});
 
   final Customer customer;
 
-  /// Até duas iniciais da razão social, para o avatar.
   static String _initials(String name) => name
       .trim()
       .split(RegExp(r'\s+'))

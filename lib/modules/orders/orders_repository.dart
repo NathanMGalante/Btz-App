@@ -17,8 +17,6 @@ import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/network/api_constants.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Offline-first: a lista vem sempre do SQLite; toda alteração grava local e
-/// entra na fila de sync na mesma transação e avisa [localChanges].
 class OrdersRepository {
   OrdersRepository(this._dao, this._api);
 
@@ -32,7 +30,6 @@ class OrdersRepository {
   final OrdersApi _api;
   final _localChanges = StreamController<void>.broadcast();
 
-  /// Emite a cada alteração local da fila; o sync escuta para enviar na hora.
   Stream<void> get localChanges => _localChanges.stream;
 
   void dispose() => _localChanges.close();

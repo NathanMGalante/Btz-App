@@ -1,4 +1,3 @@
-/// Ciclo do pedido: rascunho → enviado → faturado.
 enum OrderStatus {
   draft('Rascunho'),
   sent('Enviado'),
@@ -8,7 +7,6 @@ enum OrderStatus {
 
   final String label;
 
-  /// Única transição permitida a partir deste status; `null` no fim do fluxo.
   OrderStatus? get next => switch (this) {
     draft => sent,
     sent => invoiced,

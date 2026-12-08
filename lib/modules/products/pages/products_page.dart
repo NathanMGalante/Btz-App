@@ -14,8 +14,6 @@ import 'package:field_orders/shared/utils/debouncer.dart';
 import 'package:field_orders/shared/widgets/app_paged_list.dart';
 import 'package:field_orders/shared/widgets/search_field.dart';
 
-/// Aba Produtos: mesmo fluxo da aba Clientes (cache SQLite + busca; online
-/// baixa a página do servidor antes de ler o cache).
 class ProductsPage extends ConsumerStatefulWidget {
   const ProductsPage({super.key});
 
@@ -30,11 +28,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   );
   final _debouncer = Debouncer();
 
-  /// Espera da próxima 1ª página: só busca/filtro novos esperam; rolar,
-  /// abrir e puxar para atualizar saem na hora.
   Duration _firstPageDelay = Duration.zero;
 
-  /// Chip "Não sincronizados": só o cache, sem chamar a API.
   bool _isUnsyncedOnly = false;
 
   Future<List<Product>> _fetchPage(int page) {
@@ -65,21 +60,18 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Nova busca recomeça a lista da primeira página.
   void _onSearch(String value) {
     ref.read(productsControllerProvider.notifier).setSearch(value);
     _firstPageDelay = AppDurations.searchDebounce;
     _pagingController.reload();
   }
 
-  /// Chip muda na hora; a consulta só sai quando os toques param.
   void _onFilter(bool isUnsyncedOnly) {
     setState(() => _isUnsyncedOnly = isUnsyncedOnly);
     _firstPageDelay = AppDurations.filterDebounce;
     _pagingController.reload();
   }
 
-  /// Abre o formulário de novo produto e recarrega a lista se salvou.
   Future<void> _openForm() async {
     final saved = await Navigator.of(
       context,
@@ -87,7 +79,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     if (saved != null) _pagingController.reload();
   }
 
-  /// Abre as informações; cada edição salva lá recarrega a lista.
   Future<void> _openDetail(Product product) => Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => ProductDetailPage(
@@ -99,16 +90,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Terminou um envio da fila: situações mudaram, recarrega.
     ref.listen(syncControllerProvider.select((sync) => sync.isSyncing), (
       wasSyncing,
       isSyncing,
     ) {
       if ((wasSyncing ?? false) && !isSyncing) _pagingController.reload();
     });
-    // Mantém o controller (busca) vivo; o formulário aberto daqui usa o mesmo.
     final search = ref.watch(productsControllerProvider).trim();
-    // Cadastro salva no aparelho: funciona offline.
     void onCreate() => unawaited(_openForm());
     return Scaffold(
       appBar: AppBar(
@@ -140,7 +128,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               pagingController: _pagingController,
             ),
           ),
-          // Mesmos chips da aba Pedidos: "Todos" ou só os não sincronizados.
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(
@@ -168,8 +155,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           Expanded(
             child: AppPagedList<Product>(
               controller: _pagingController,
-              // Busca sem resultado não oferece cadastro: o produto pode
-              // existir com outro nome.
               emptyTitle: search.isNotEmpty
                   ? "Nada encontrado para '$search'"
                   : _isUnsyncedOnly
