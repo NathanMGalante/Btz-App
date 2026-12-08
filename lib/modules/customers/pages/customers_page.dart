@@ -121,6 +121,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               tooltip: 'Novo cliente',
               onPressed: onCreate,
               icon: const Icon(Icons.person_add_alt_1),
+              visualDensity: VisualDensity.compact,
             ),
           ),
         ],

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:field_orders/modules/auth/models/user.dart';
@@ -61,6 +62,7 @@ void main() {
   );
 
   setUpAll(() async {
+    await initializeDateFormatting('pt_BR');
     GoogleFonts.config.allowRuntimeFetching = false;
     AppTheme.light;
     AppTheme.code(Colors.black);

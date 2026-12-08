@@ -1,10 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Indicador de sync (R7): ícone + cor, com a palavra no tooltip e no leitor
-/// de tela; [showLabel] mostra também a palavra, discreta, ao lado do ícone.
 class SyncStatusChip extends StatelessWidget {
   const SyncStatusChip({
     required this.status,

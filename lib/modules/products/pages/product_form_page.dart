@@ -30,10 +30,8 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   late ProductUnit? _unit = widget.product?.unit;
   String? _unitError;
 
-  // Sugestão de SKU só no cadastro e até o usuário digitar no campo.
   late bool _wasSkuEdited = widget.product != null;
 
-  // Preço editado no formato brasileiro (vírgula); a API usa ponto.
   late final _price = TextEditingController(
     text: CurrencyInputFormatter.fromValue(widget.product?.price),
   );
@@ -41,12 +39,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   bool _isSaving = false;
 
-  // Recusa do servidor ao salvar: por campo da API (some ao editar o campo)
-  // e geral para campo sem lugar na tela ou erro sem resposta de validação.
   Map<String, String> _serverErrors = {};
   String? _generalError;
 
-  // Na ordem da tela, para focar o primeiro campo com erro.
   final _focusNodes = {
     for (final field in ['name', 'unit', 'sku', 'price']) field: FocusNode(),
   };
@@ -87,15 +82,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         .requestFocus();
   }
 
-  /// Obrigatória; produto antigo com unidade fora do enum chega nulo e precisa escolher.
   String? _validateUnit() => _unit == null ? Validators.requiredMessage : null;
 
-  /// Valida, salva no aparelho e volta com o produto; o sync envia depois.
   Future<void> _save() async {
     setState(() => _unitError = _validateUnit());
     if (!_formKey.currentState!.validate() || _unitError != null) return;
 
-    // Novo produto: o repositório gera o uuid temporário; aqui só preenchem o modelo.
     final base =
         widget.product ??
         Product(
@@ -132,7 +124,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       if (mounted) setState(() => _isSaving = false);
     }
     if (!mounted) return;
-    // Recusado (ex.: SKU duplicado): continua no formulário com o erro.
     if (errors != null) {
       _showServerErrors(errors);
       return;

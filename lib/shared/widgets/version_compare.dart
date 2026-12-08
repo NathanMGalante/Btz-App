@@ -1,14 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/widgets/app_card.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Campo comparado: rótulo e o valor já formatado de cada versão.
 typedef CompareField = ({String label, String mine, String server});
 
-/// "Sua versão" × "Versão do servidor" (conflito de pedido, cliente e
-/// produto). Valor diferente ganha fundo `cautionSoft` e ponto `caution`.
-/// Lado a lado em tela larga; empilhado no celular.
 class VersionCompare extends StatelessWidget {
   const VersionCompare({
     required this.fields,
@@ -21,7 +17,6 @@ class VersionCompare extends StatelessWidget {
   final String mineSubtitle;
   final String? serverSubtitle;
 
-  /// Largura a partir da qual as versões ficam lado a lado (tablet).
   static const _sideBySideMinWidth = 600.0;
 
   @override
@@ -42,7 +37,6 @@ class VersionCompare extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Legenda do destaque.
         Row(
           children: [
             const _DiffDot(),
@@ -79,8 +73,6 @@ class VersionCompare extends StatelessWidget {
   }
 }
 
-/// Ações do conflito: lado a lado em tela larga; no celular empilhadas em
-/// largura total, [primary] em cima, para o texto não quebrar.
 class VersionCompareActions extends StatelessWidget {
   const VersionCompareActions({
     required this.primary,
@@ -103,7 +95,6 @@ class VersionCompareActions extends StatelessWidget {
             ],
           )
         : Column(
-            // Também vai no rodapé: só a altura dos botões.
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.sm,
@@ -112,7 +103,6 @@ class VersionCompareActions extends StatelessWidget {
   );
 }
 
-/// Uma das versões. A sua tem contorno `brand`; a do servidor, o padrão.
 class _VersionCard extends StatelessWidget {
   const _VersionCard({
     required this.title,
@@ -124,7 +114,6 @@ class _VersionCard extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// (rótulo, valor, diferente da outra versão).
   final List<(String, String, bool)> values;
   final Color? borderColor;
 
@@ -156,7 +145,6 @@ class _VersionCard extends StatelessWidget {
   }
 }
 
-/// Linha rótulo/valor; diferente da outra versão ganha fundo e ponto.
 class _FieldRow extends StatelessWidget {
   const _FieldRow({
     required this.label,
@@ -213,18 +201,19 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-/// Ponto `caution` que marca campo diferente.
 class _DiffDot extends StatelessWidget {
   const _DiffDot();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: AppSpacing.sm,
-    height: AppSpacing.sm,
-    margin: const EdgeInsets.only(top: AppSpacing.xs),
-    decoration: BoxDecoration(
-      color: context.appColors.caution,
-      shape: BoxShape.circle,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Container(
+      width: AppSpacing.sm,
+      height: AppSpacing.sm,
+      margin: const EdgeInsets.only(top: AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: context.appColors.caution,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
 }

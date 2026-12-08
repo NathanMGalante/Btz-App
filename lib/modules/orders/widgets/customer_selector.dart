@@ -1,12 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_theme.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/formatters.dart';
 import 'package:field_orders/shared/widgets/section_box.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Cliente escolhido fora de listagem: borda simples e "Trocar" compacto.
-/// Sem cliente ([name] nulo), convida a escolher.
 class CustomerSelector extends StatelessWidget {
   const CustomerSelector({
     required this.name,
@@ -17,7 +15,6 @@ class CustomerSelector extends StatelessWidget {
 
   final String? name;
 
-  /// CNPJ sem máscara.
   final String? document;
   final VoidCallback onTap;
 
@@ -34,12 +31,12 @@ class CustomerSelector extends StatelessWidget {
         AppSpacing.sm,
       ),
       child: Row(
+        spacing: AppSpacing.md,
         children: [
           Icon(Icons.storefront_outlined, color: colors.brandText),
-          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   name ?? 'Nenhum cliente',

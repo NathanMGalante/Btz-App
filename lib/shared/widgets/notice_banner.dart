@@ -1,11 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Cor do aviso: informativo (offline) ou alerta (sessão expirada).
 enum NoticeType { info, warning }
 
-/// Faixa de aviso (ex.: "Você está offline", sessão expirada).
 class NoticeBanner extends StatelessWidget {
   const NoticeBanner({
     required this.message,

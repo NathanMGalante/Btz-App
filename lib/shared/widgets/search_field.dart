@@ -1,11 +1,8 @@
-import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/validators.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Campo de busca das listas: avisa [onChanged] a cada tecla (a tela faz o
-/// debounce na consulta). O ícone de busca vira spinner enquanto a lista
-/// ([pagingController]) carrega a primeira página.
 class SearchField extends StatefulWidget {
   const SearchField({
     required this.hint,
@@ -32,7 +29,6 @@ class _SearchFieldState extends State<SearchField> {
   }
 
   void _onChanged(String value) {
-    // SearchBar não aceita inputFormatters: corta aqui o que passa do contrato.
     if (value.length > Validators.searchMaxLength) {
       final text = value.substring(0, Validators.searchMaxLength);
       _controller.value = TextEditingValue(
@@ -43,9 +39,6 @@ class _SearchFieldState extends State<SearchField> {
     widget.onChanged(_controller.text.trim());
   }
 
-  // Visual vem do SearchBarTheme (AppTheme). O InputDecorationTheme global
-  // (altura mínima 56, fundo preenchido) vazaria para o campo interno da
-  // SearchBar e jogaria o texto para o topo; aqui ele volta ao padrão.
   @override
   Widget build(BuildContext context) => Theme(
     data: Theme.of(context)

@@ -3,11 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/auth/auth_controller.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 
-/// Oferecida uma única vez, depois do 1º login no aparelho.
 class BiometricOfferSheet extends ConsumerWidget {
   const BiometricOfferSheet({super.key});
 
-  /// Só fecha respondendo: sem arrastar nem tocar fora.
   static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
     context: context,
     isDismissible: false,
@@ -18,8 +16,6 @@ class BiometricOfferSheet extends ConsumerWidget {
   static const notEnabledMessage =
       'Biometria não ativada. Você pode ativar depois no Perfil.';
 
-  /// Salva a resposta e fecha o sheet. Ativar pede a biometria antes; se
-  /// cancelar/falhar, não grava e avisa.
   Future<void> _answer(
     BuildContext context,
     WidgetRef ref, {

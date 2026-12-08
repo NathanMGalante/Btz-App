@@ -1,5 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/customers/models/customer.dart';
 import 'package:field_orders/modules/customers/widgets/customer_card.dart';
 import 'package:field_orders/modules/orders/models/order.dart';
@@ -16,34 +14,27 @@ import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/currency_utils.dart';
 import 'package:field_orders/shared/utils/formatters.dart';
 import 'package:field_orders/shared/utils/validators.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Criar ou editar pedido (só rascunho). Funciona offline: salva no SQLite
-/// (rascunho ou já enviado), entra na fila de sync e volta para a lista com
-/// `true`. Voltar com alteração não salva pede confirmação.
 class OrderFormPage extends ConsumerStatefulWidget {
   const OrderFormPage({super.key, this.order, this.customer, this.repeat});
 
-  /// Nulo = novo pedido. Na edição, vem com os itens carregados.
   final Order? order;
 
-  /// Cliente já escolhido no pedido novo (vindo da aba Pedidos); ainda
-  /// pode ser trocado.
   final Customer? customer;
 
-  /// Pedido novo copiando cliente e itens deste (ação "Repetir").
   final Order? repeat;
 
   @override
   ConsumerState<OrderFormPage> createState() => _OrderFormPageState();
 }
 
-/// Escolha no alerta de saída com alteração não salva.
 enum _ExitChoice { leave, saveDraft, stay }
 
 class _OrderFormPageState extends ConsumerState<OrderFormPage> {
   late final _notes = TextEditingController(text: widget.order?.notes);
 
-  /// Botão que disparou o salvamento em andamento (rótulo do loading).
   bool _isSending = false;
   bool _isExitDialogOpen = false;
 
@@ -87,8 +78,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
     if (product != null) _controller.addProduct(product);
   }
 
-  /// [shouldSend] = "Enviar"; senão "Salvar como rascunho". Salvou: volta para a
-  /// lista com `true`.
   Future<void> _save({required bool shouldSend}) async {
     setState(() => _isSending = shouldSend);
     final wasSaved = await _controller.save(
@@ -98,8 +87,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
     if (wasSaved && mounted) Navigator.of(context).pop(true);
   }
 
-  /// Itens ou observação diferentes do pedido original (vazio no novo); na
-  /// edição, troca de cliente também conta. Só cliente no pedido novo não.
   bool _hasChanges(OrderFormState form) {
     final original = widget.order;
     final customer = form.customer;
@@ -110,9 +97,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
             customer.uuid != original.customerUuid);
   }
 
-  /// Voltar (botão ou gesto): sem alteração sai; com alteração pergunta e,
-  /// havendo produto, oferece salvar como rascunho. A flag evita empilhar
-  /// diálogos.
   Future<void> _confirmExit() async {
     final form = ref.read(orderFormControllerProvider(_args));
     if (form.isSaving || _isExitDialogOpen) return;
@@ -156,7 +140,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
       case _ExitChoice.leave:
         navigator.pop();
       case _ExitChoice.saveDraft:
-        // Falha de validação (ex.: sem cliente) fica na tela com o erro.
         await _save(shouldSend: false);
       case _ExitChoice.stay || null:
         break;
@@ -243,7 +226,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
                 ),
               ),
             const SizedBox(height: AppSpacing.lg),
-            // Contador mostra o limite da API.
             TextField(
               controller: _notes,
               maxLines: null,

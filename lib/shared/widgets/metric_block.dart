@@ -2,18 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 
-/// Coluna do [MetricBlock]: rótulo discreto em cima, valor em negrito embaixo.
-/// [valueStyle] troca o estilo do valor (ex.: código em Roboto Mono).
+
 typedef Metric = ({String label, String value, TextStyle? valueStyle});
 
-/// Bloco `surface-sunken` arredondado com colunas "rótulo / valor", uma linha
-/// cada, com reticências quando não cabe.
+
 class MetricBlock extends StatelessWidget {
   const MetricBlock(this.metrics, {this.valueLeading = const {}, super.key});
 
   final List<Metric> metrics;
 
-  /// Widget antes do valor, por rótulo (ex.: ícone de não sincronizado).
   final Map<String, Widget> valueLeading;
 
   @override

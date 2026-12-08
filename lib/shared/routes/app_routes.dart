@@ -1,12 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/auth/pages/biometric_page.dart';
 import 'package:field_orders/modules/auth/pages/login_page.dart';
 import 'package:field_orders/modules/home/pages/home_page.dart';
 import 'package:field_orders/modules/splash/pages/splash_page.dart';
 import 'package:field_orders/modules/users/pages/users_page.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Rotas nomeadas do app. [navigatorKey] permite navegar fora de um
-/// `BuildContext` (ex.: voltar ao login quando a sessão cai).
 abstract final class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';

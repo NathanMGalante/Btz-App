@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 
-/// Pílula de status: fundo soft da cor semântica, ícone opcional e texto
-/// (nunca só cor). [iconTooltip] explica o ícone para toque longo e leitor.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     required this.label,

@@ -1,7 +1,3 @@
-import 'package:field_orders/shared/session/session_status.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/customers/pages/customers_page.dart';
 import 'package:field_orders/modules/home/home_tab.dart';
 import 'package:field_orders/modules/home/home_tab_controller.dart';
@@ -10,11 +6,14 @@ import 'package:field_orders/modules/products/pages/products_page.dart';
 import 'package:field_orders/modules/profile/pages/profile_page.dart';
 import 'package:field_orders/shared/routes/app_routes.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
+import 'package:field_orders/shared/session/session_status.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/connectivity_service.dart';
 import 'package:field_orders/shared/widgets/notice_banner.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Shell com a barra inferior. Cada aba mantém seu estado ao trocar.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -32,8 +31,6 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   bool _isExitDialogOpen = false;
 
-  // Voltar na home fecharia o app: confirma antes, pois toques repetidos
-  // (aparelho lento) saem sem querer. A flag evita empilhar diálogos.
   Future<void> _confirmExit() async {
     if (_isExitDialogOpen) return;
     _isExitDialogOpen = true;
@@ -94,11 +91,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                               'mas precisará fazer login para sincronizar.',
                           action: isOnline
                               ? TextButton(
-                                  onPressed: () => Navigator.of(context)
-                                      .pushNamedAndRemoveUntil(
-                                        AppRoutes.login,
-                                        (_) => false,
-                                      ),
+                                  onPressed: () =>
+                                      _redirectToLoginPage(context),
                                   child: const Text('Entrar'),
                                 )
                               : null,
@@ -111,9 +105,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
             Expanded(
-              // O banner já ocupa a área do status bar. Este Scaffold já encolhe
-              // o corpo com o teclado; sem tirar o inset, o Scaffold de cada aba
-              // desconta o teclado de novo e a tela some (busca focada).
               child: MediaQuery(
                 data: MediaQuery.of(context)
                     .removePadding(removeTop: hasBanner)
@@ -152,5 +143,10 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
     );
+  }
+
+  Future<Object?> _redirectToLoginPage(BuildContext context) {
+    return Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
   }
 }

@@ -1,7 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:field_orders/shared/utils/validators.dart';
+import 'package:flutter/services.dart';
 
-/// SKU como o servidor grava: só letras, números, `-`, `_` e `.`, em maiúsculas.
 class SkuInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(

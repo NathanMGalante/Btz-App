@@ -3,14 +3,11 @@ import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// ThemeData M3 do app. Layout de campos, botões e fontes fica aqui, não nas telas.
 abstract final class AppTheme {
-  // Mesma montagem para os dois temas; muda só a paleta.
   static ThemeData get light => _build(Brightness.light, AppColors.light);
 
   static ThemeData get dark => _build(Brightness.dark, AppColors.dark);
 
-  /// Estilo de código curto/ID (token `code`, Roboto Mono).
   static TextStyle code(Color color) => GoogleFonts.robotoMono(
     fontSize: 12,
     height: 16 / 12,
@@ -18,12 +15,9 @@ abstract final class AppTheme {
     color: color,
   );
 
-  /// Fonte de código sobre outro estilo (mantém tamanho e cor de [base]).
-  /// Peso w500: só o RobotoMono-Medium vem nos assets.
   static TextStyle codeOf(TextStyle? base) =>
       GoogleFonts.robotoMono(textStyle: base, fontWeight: FontWeight.w500);
 
-  /// Mapeia os tokens para os papéis de cor do Material 3.
   static ColorScheme _colorScheme(Brightness brightness, AppColors c) =>
       ColorScheme(
         brightness: brightness,
@@ -57,7 +51,6 @@ abstract final class AppTheme {
         shadow: c.scrim,
       );
 
-  // Escala tipográfica do tokens.json: altura = lineHeight / fontSize.
   static TextTheme _textTheme(Color ink) => GoogleFonts.robotoTextTheme(
     TextTheme(
       headlineMedium: TextStyle(
@@ -108,7 +101,6 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w500,
         color: ink,
       ),
-      // value-lg / value-md (totais): usar com FontFeature.tabularFigures().
       displaySmall: TextStyle(
         fontSize: 22,
         height: 28 / 22,
@@ -124,7 +116,6 @@ abstract final class AppTheme {
     ),
   );
 
-  /// Monta o ThemeData com os estilos padrão de cada componente.
   static ThemeData _build(Brightness brightness, AppColors c) {
     final scheme = _colorScheme(brightness, c);
     final isDark = brightness == Brightness.dark;
@@ -140,7 +131,6 @@ abstract final class AppTheme {
       borderSide: BorderSide(color: color, width: width),
     );
 
-    // Botões em pílula, campos com borda e cores dos tokens em tudo.
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -159,7 +149,6 @@ abstract final class AppTheme {
         toolbarHeight: AppSizes.appBarHeight,
         titleTextStyle: text.titleLarge,
       ),
-      // Campo preenchido em surface: destaca do fundo sem pesar no escuro.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.surface,
@@ -258,8 +247,6 @@ abstract final class AppTheme {
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        // Escuro: brandSoft some na surface (~1,1:1); primary dá ~5,9:1
-        // contra surface e onPrimary no ícone ~8,2:1.
         indicatorColor: isDark ? c.primary : c.brandSoft,
         indicatorShape: pill,
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -310,13 +297,11 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
       ),
-      // Componente SearchBar do DS: 56 px, pílula, fundo surface-sunken.
       searchBarTheme: SearchBarThemeData(
         elevation: const WidgetStatePropertyAll(0),
         backgroundColor: WidgetStatePropertyAll(c.surfaceSunken),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: const WidgetStatePropertyAll(pill),
-        // Contorno só no foco, como os campos.
         side: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.focused)
               ? BorderSide(color: c.focusRing, width: AppSizes.focusRingWidth)
@@ -334,7 +319,6 @@ abstract final class AppTheme {
           maxHeight: AppSizes.fieldHeight,
         ),
       ),
-      // Listas longas (UF) rolam em vez de ocupar a tela inteira.
       dropdownMenuTheme: const DropdownMenuThemeData(
         menuStyle: MenuStyle(
           maximumSize: WidgetStatePropertyAll(

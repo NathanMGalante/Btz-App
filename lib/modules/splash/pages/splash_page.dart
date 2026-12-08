@@ -7,13 +7,11 @@ import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/widgets/app_logo.dart';
 import 'package:field_orders/shared/widgets/list_state_views.dart';
 
-/// Logo e loading enquanto a sessão carrega; depois troca de rota.
 class SplashPage extends ConsumerWidget {
   const SplashPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Decidiu a rota: substitui o splash para não voltar a ele.
     ref.listen(splashControllerProvider, (_, next) {
       final route = switch (next.value) {
         SplashRoute.login => AppRoutes.login,

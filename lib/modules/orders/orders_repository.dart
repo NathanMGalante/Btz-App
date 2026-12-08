@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:field_orders/modules/auth/models/user.dart';
 import 'package:field_orders/modules/customers/models/customer.dart';
-import 'package:field_orders/modules/orders/models/order_item.dart';
-import 'package:field_orders/modules/orders/models/order_filter.dart';
 import 'package:field_orders/modules/orders/models/order.dart';
+import 'package:field_orders/modules/orders/models/order_filter.dart';
+import 'package:field_orders/modules/orders/models/order_item.dart';
 import 'package:field_orders/modules/orders/models/order_rule_exception.dart';
 import 'package:field_orders/modules/orders/models/order_status.dart';
 import 'package:field_orders/modules/orders/orders_api.dart';
@@ -16,6 +15,7 @@ import 'package:field_orders/shared/models/local_uuid.dart';
 import 'package:field_orders/shared/models/sync_operation.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/network/api_constants.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Offline-first: a lista vem sempre do SQLite; toda alteração grava local e
 /// entra na fila de sync na mesma transação e avisa [localChanges].
@@ -37,8 +37,6 @@ class OrdersRepository {
 
   void dispose() => _localChanges.close();
 
-  /// Pedidos do usuário sem itens. [page] começa em 1; [status] (chip) e
-  /// [customerUuid] null = todos.
   Future<List<Order>> fetchPage({
     required String ownerUserUuid,
     required int page,
@@ -56,22 +54,14 @@ class OrdersRepository {
     return rows.map(Order.fromRow).toList();
   }
 
-  /// Baixa a [page] do servidor para o SQLite sem pisar alterações locais
-  /// pendentes ou em conflito; [customerUuid] baixa só os do cliente.
-  /// Pedido `synced` que caía nesta página e o servidor não mandou mais
-  /// (excluído por outro usuário) sai do cache. Retorna se há próxima página.
-  /// [canContinue] é conferido antes de cada gravação: resposta que chega
-  /// depois da troca de usuário ou do Sair não recria dados de quem saiu.
   Future<bool> refresh({
     required String ownerUserUuid,
     required int page,
     required bool Function() canContinue,
     String? customerUuid,
   }) async {
-    // Cliente ainda local: servidor não o conhece (422); fica só o SQLite.
     if (customerUuid != null && LocalUuid.isLocal(customerUuid)) return false;
-    // Retrato antes do GET: o que for sincronizado durante a chamada não
-    // está na resposta, mas também não está aqui, então não é removido.
+
     final cached = await _dao.fetchSyncedRefs(
       ownerUserUuid: ownerUserUuid,
       customerUuid: customerUuid,
@@ -97,9 +87,6 @@ class OrdersRepository {
     return hasNextPage;
   }
 
-  /// `local_id` dos [cached] que estão no intervalo de `created_at` da
-  /// página (mais novos primeiro) e não vieram nela. Limites estritos:
-  /// empate na borda pode estar na página vizinha.
   static List<int> _missingFromPage(
     List<Map<String, Object?>> cached,
     List<Order> served, {
@@ -109,7 +96,6 @@ class OrdersRepository {
     if (served.isEmpty && (page > 1 || hasNextPage)) return const [];
     final servedUuids = {for (final order in served) order.serverUuid};
     final dates = [for (final order in served) order.createdAt];
-    // 1ª página não tem limite superior; última não tem inferior.
     final newest = page == 1
         ? null
         : dates.reduce((a, b) => a.isAfter(b) ? a : b);
@@ -132,15 +118,12 @@ class OrdersRepository {
       (oldest == null || date.isAfter(oldest)) &&
       (newest == null || date.isBefore(newest));
 
-  /// Pedido completo de [ownerUserUuid], com itens, lido do SQLite.
   Future<Order?> findOrder(int localId, {required String ownerUserUuid}) async {
     final row = await _dao.findByLocalId(localId, ownerUserUuid: ownerUserUuid);
     if (row == null) return null;
     return Order.fromRow(row, items: await _dao.fetchItems(localId));
   }
 
-  /// Atualiza o pedido e seus itens com `GET /orders/{uuid}`; sem
-  /// [canContinue] após o GET devolve [order] sem gravar (ver [refresh]).
   Future<Order> refreshOrder({
     required String ownerUserUuid,
     required Order order,
@@ -158,8 +141,6 @@ class OrdersRepository {
     return (await findOrder(order.localId!, ownerUserUuid: ownerUserUuid))!;
   }
 
-  /// Novo pedido, salvo como pendente até o servidor confirmar. [shouldSend]
-  /// grava já como enviado e põe create + status `sent` na fila.
   Future<int> create({
     required User user,
     required Customer customer,
@@ -193,12 +174,6 @@ class OrdersRepository {
     return localId;
   }
 
-  /// Grava cliente, observação e itens de [order]. Se o create do pedido
-  /// ainda não foi enviado, a edição substitui o payload dele (um POST só);
-  /// senão entra na fila como PUT. Pedido recusado ou em conflito sai dele e
-  /// a fila passa a ter só o envio corrigido; no conflito vai com a versão
-  /// do servidor. [shouldSend] grava como enviado e põe o status `sent` na fila
-  /// depois da edição.
   Future<void> update({
     required User user,
     required Order order,
@@ -218,8 +193,7 @@ class OrdersRepository {
     if (shouldSend) {
       _checkStatusChange(current, user, OrderStatus.sent, OrderStatus.draft);
     }
-    // Parte da linha atual: o sync pode ter gravado server_uuid/version
-    // depois que a tela abriu [order].
+
     final edited = current.copyWith(
       status: shouldSend ? OrderStatus.sent : OrderStatus.draft,
       customerUuid: order.customerUuid,
@@ -246,7 +220,6 @@ class OrdersRepository {
     _localChanges.add(null);
   }
 
-  /// draft → sent (dono ou admin); sent → invoiced (só admin).
   Future<void> changeStatus({
     required User user,
     required int localId,
@@ -254,7 +227,6 @@ class OrdersRepository {
   }) async {
     final current = await _findForChange(localId, ownerUserUuid: user.uuid);
     _checkStatusChange(current, user, status, current.status);
-    // Só os campos de status mudam; itens ficam como estão.
     await _dao.saveLocal(
       ownerUserUuid: user.uuid,
       order: {
@@ -268,9 +240,6 @@ class OrdersRepository {
     _localChanges.add(null);
   }
 
-  /// Exclui o rascunho (mesmas regras da edição). Criado offline: apaga o
-  /// local e a fila dele, sem chamada. Já no servidor: a fila do pedido passa
-  /// a ter só o DELETE e ele some da lista até o servidor confirmar.
   Future<void> delete({required User user, required int localId}) async {
     final current = await _findForChange(
       localId,
@@ -294,8 +263,6 @@ class OrdersRepository {
     _localChanges.add(null);
   }
 
-  /// "Manter a minha": a entrada da fila volta a ser enviada, com a versão
-  /// do servidor quando há snapshot.
   Future<void> resolveKeepMine(
     Order order, {
     required String ownerUserUuid,
@@ -308,9 +275,6 @@ class OrdersRepository {
     _localChanges.add(null);
   }
 
-  /// "Usar a do servidor": descarta a alteração local e a fila do pedido.
-  /// Recusado sem snapshot busca o pedido no servidor; create recusado não
-  /// existe lá: apaga o pedido local.
   Future<void> resolveUseServer(
     Order order, {
     required String ownerUserUuid,
@@ -333,9 +297,6 @@ class OrdersRepository {
     _localChanges.add(null);
   }
 
-  /// Linha atual do pedido do dono; pedido em conflito ou recusado não
-  /// aceita alteração até ser resolvido, exceto o que [isRejectedAllowed] e
-  /// [isConflictAllowed] liberam.
   Future<Order> _findForChange(
     int localId, {
     required String ownerUserUuid,
@@ -356,7 +317,6 @@ class OrdersRepository {
     return order;
   }
 
-  /// Regra do [Order.statusChangeBlockReason] a partir de [from].
   static void _checkStatusChange(
     Order order,
     User user,
@@ -369,13 +329,11 @@ class OrdersRepository {
     if (reason != null) throw OrderRuleException(reason);
   }
 
-  /// Posições renumeradas a partir de 1 (únicas por pedido).
   static List<Map<String, Object?>> _itemRows(List<OrderItem> items) => [
     for (var i = 0; i < items.length; i++)
       items[i].copyWith(position: i + 1).toMap(),
   ];
 
-  /// Corpo de POST/PUT `/orders`; a `version` entra só no envio.
   static Map<String, Object?> _payload(Order order) => {
     'customer_uuid': order.customerUuid,
     'notes': order.notes,

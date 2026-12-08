@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/orders/models/order.dart';
 import 'package:field_orders/modules/orders/widgets/order_status_pill.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
@@ -9,11 +8,8 @@ import 'package:field_orders/shared/utils/formatters.dart';
 import 'package:field_orders/shared/widgets/app_card.dart';
 import 'package:field_orders/shared/widgets/metric_block.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Card do pedido na lista, no padrão dos demais: cabeçalho com cliente e
-/// data; bloco com status, total e (admin) vendedor. Itens: no detalhe.
-/// Em conflito o contorno vira `caution` com "Conflito · Toque para resolver";
-/// em erro, `danger` com `Erro: motivo`.
 class OrderCard extends StatelessWidget {
   const OrderCard({
     required this.order,
@@ -25,7 +21,6 @@ class OrderCard extends StatelessWidget {
   final Order order;
   final VoidCallback onTap;
 
-  /// Admin vê pedidos de todos os vendedores; o vendedor só os próprios.
   final bool showSeller;
 
   @override
@@ -51,7 +46,6 @@ class OrderCard extends StatelessWidget {
             AppCardHeader(
               icon: Icons.receipt_long_outlined,
               title: order.customerName,
-              // Só criação: o servidor muda `updated_at` ao enviar (status).
               subtitle: 'Criado em ${Formatters.dateTime(order.createdAt)}',
               trailing: SyncStatusChip(status: order.syncStatus),
             ),

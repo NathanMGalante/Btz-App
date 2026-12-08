@@ -551,6 +551,7 @@ class _StatusTimeline extends StatelessWidget {
                   ),
                 ),
               Column(
+                spacing: AppSpacing.xs,
                 children: [
                   Icon(
                     step.index < current
@@ -561,7 +562,6 @@ class _StatusTimeline extends StatelessWidget {
                     size: AppSizes.iconSmall,
                     color: step.index <= current ? active : colors.borderStrong,
                   ),
-                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     step.label,
                     maxLines: 1,

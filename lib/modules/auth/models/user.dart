@@ -35,5 +35,6 @@ class User {
 
   @override
   String toString() =>
-      'User(uuid: $uuid, name: $name, email: $email, type: ${type.name}, createdAt: $createdAt)';
+      'User(uuid: $uuid, name: $name, email: $email, type: ${type.name}, '
+      'createdAt: $createdAt)';
 }

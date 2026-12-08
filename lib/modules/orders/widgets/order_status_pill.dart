@@ -1,19 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/orders/models/order.dart';
 import 'package:field_orders/modules/orders/models/order_status.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/widgets/status_pill.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Status do pedido (lista e detalhe); não enviado ou não aceito pelo
-/// servidor fica em `warning`, com o ícone de não sincronizado quando falta
-/// enviar.
 class OrderStatusPill extends StatelessWidget {
   const OrderStatusPill({required this.order, super.key});
 
   final Order order;
 
-  /// Cores (texto, fundo) do status; também usadas no card da lista.
   static (Color, Color) colorsOf(Order order, AppColors colors) {
     final notAccepted =
         order.syncStatus != SyncStatus.synced &&

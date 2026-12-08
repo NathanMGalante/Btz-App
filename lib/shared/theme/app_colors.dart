@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Cores do design system sem equivalente direto no [ColorScheme].
-/// Uso: `Theme.of(context).extension<AppColors>()!` ou `context.appColors`.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -43,7 +41,6 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.cardShadow,
   });
 
-  /// Paleta clara do tokens.json.
   static const light = AppColors(
     bg: Color(0xFFF6F9FA),
     surface: Color(0xFFFFFFFF),
@@ -80,13 +77,9 @@ class AppColors extends ThemeExtension<AppColors> {
     offInk: Color(0xFF586A6F),
     offBg: Color(0xFFECEFF0),
     offBorder: Color(0xFFCFD7DA),
-    // shadow-card: tinta ink suave; o Material desenha a sombra pela elevação.
     cardShadow: Color(0x0F17272C),
   );
 
-  /// Paleta escura do tokens.json, com fundos petróleo mais claros que o
-  /// original (bg, surface, surface-sunken, border, border-strong) para
-  /// conforto; texto mantém ≥ 4,5:1 e contornos ≥ 3:1 (ver README).
   static const dark = AppColors(
     bg: Color(0xFF172B30),
     surface: Color(0xFF1F363C),
@@ -123,7 +116,6 @@ class AppColors extends ThemeExtension<AppColors> {
     offInk: Color(0xFF9AA8AC),
     offBg: Color(0xFF1A2528),
     offBorder: Color(0xFF2D3A3E),
-    // shadow-card escuro: rgba(0,0,0,0.12); o contorno separa o card do fundo.
     cardShadow: Color(0x1F000000),
   );
 
@@ -164,11 +156,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color offBorder;
   final Color cardShadow;
 
-  // Tokens são fixos por tema; copyWith só existe por exigência do ThemeExtension.
   @override
   AppColors copyWith() => this;
 
-  /// Transição suave de cores ao trocar o tema.
   @override
   AppColors lerp(AppColors? other, double t) {
     if (other == null) return this;
@@ -214,7 +204,6 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 }
 
-/// Atalho `context.appColors` nas telas.
 extension AppColorsContext on BuildContext {
   AppColors get appColors => Theme.of(this).extension<AppColors>()!;
 }

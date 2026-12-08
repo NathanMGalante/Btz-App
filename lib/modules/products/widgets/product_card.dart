@@ -10,9 +10,6 @@ import 'package:field_orders/shared/widgets/metric_block.dart';
 import 'package:field_orders/shared/widgets/status_pill.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 
-/// Item da lista de produtos: nome, SKU (Roboto Mono), pílula quando inativo,
-/// indicador de sync e bloco com unidade e preço. Conflito e erro ganham uma
-/// linha curta.
 class ProductCard extends StatelessWidget {
   const ProductCard({required this.product, this.onTap, super.key});
 
@@ -24,7 +21,6 @@ class ProductCard extends StatelessWidget {
     final colors = context.appColors;
     final price = CurrencyUtils.format(product.price);
     final unit = product.unit?.code ?? '';
-    // Leitor de tela: só partes preenchidas, sem separador sobrando.
     final label = [
       product.name,
       product.sku,
@@ -71,7 +67,6 @@ class ProductCard extends StatelessWidget {
               if (product.syncStatus
                   case SyncStatus.conflict || SyncStatus.rejected) ...[
                 const SizedBox(height: AppSpacing.sm),
-                // Linha curta: o motivo completo fica no detalhe.
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(

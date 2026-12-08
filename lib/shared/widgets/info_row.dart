@@ -1,8 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Linha rotulada das telas de detalhe: rótulo discreto em cima, valor
-/// embaixo. Com [onTap] a linha é tocável (ex.: copiar o valor).
 class InfoRow extends StatelessWidget {
   const InfoRow({
     required this.label,
@@ -15,7 +13,6 @@ class InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
-  /// Estilo do valor; padrão `bodyLarge`.
   final TextStyle? valueStyle;
   final VoidCallback? onTap;
 

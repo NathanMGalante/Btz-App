@@ -1,10 +1,7 @@
 import 'package:field_orders/shared/utils/masked_input_formatter.dart';
 import 'package:field_orders/shared/utils/validators.dart';
 
-/// CNPJ `XX.XXX.XXX/XXXX-XX`, numérico ou alfanumérico (padrão novo da
-/// Receita): 12 primeiros caracteres A-Z/0-9, 2 dígitos verificadores.
 class CnpjInputFormatter extends MaskedInputFormatter {
-  // Posição do caractere útil → separador que vem antes dele.
   static const _separators = {2: '.', 5: '.', 8: '/', 12: '-'};
 
   @override

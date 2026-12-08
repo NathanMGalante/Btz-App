@@ -1,4 +1,3 @@
-/// Sugestão de SKU a partir do nome e da unidade do produto.
 abstract final class SkuSuggester {
   static const _letters = 3;
   static const _maxWords = 3;
@@ -16,7 +15,6 @@ abstract final class SkuSuggester {
     'a', 'o', 'as', 'os', 'na', 'no', 'por',
   };
 
-  // Peso/volume/embalagem: "1kg", "500 g", "1,5 l", "cx 20", "pct c/ 10".
   static final _sizeAfter = RegExp(
     r'\b(\d+(?:[.,]\d+)?)\s*(kg|g|mg|ml|l|un|und|cx|pct|fd|dz|sc|pc)\b',
   );
@@ -24,15 +22,12 @@ abstract final class SkuSuggester {
     r'\b(cx|pct|fd|sc|dz)\s*(?:c/?\s*)?(\d+)\b',
   );
 
-  /// `"Filé de Peito Frango Jaguá 1kg"` → `FIL-PEI-FRA-1KG`. Sem token de
-  /// tamanho no nome, usa a [unit]. Nome sem letras → `''`.
   static String suggest(String name, String unit) {
     var text = _normalize(name);
     String? size;
     final after = _sizeAfter.firstMatch(text);
     final before = _packBefore.firstMatch(text);
     if (after != null) {
-      // Separador decimal vira P: "1,5kg" → 1P5KG.
       size = '${after[1]!.replaceAll(RegExp('[.,]'), 'p')}${after[2]}';
       text = text.replaceRange(after.start, after.end, ' ');
     } else if (before != null) {

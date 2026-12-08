@@ -1,10 +1,7 @@
-
 enum SyncStatus {
   synced('Sincronizado'),
   pending('Pendente'),
-
   conflict('Conflito'),
-
   rejected('Erro');
 
   const SyncStatus(this.label);

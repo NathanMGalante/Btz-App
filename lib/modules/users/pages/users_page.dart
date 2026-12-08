@@ -6,8 +6,6 @@ import 'package:field_orders/modules/users/users_controller.dart';
 import 'package:field_orders/modules/users/widgets/user_card.dart';
 import 'package:field_orders/shared/widgets/app_paged_list.dart';
 
-/// "Usuários do app" (só admin chega aqui, pelo Perfil). Só leitura; a lista
-/// vem do cache, atualizado pela API quando há conexão.
 class UsersPage extends ConsumerStatefulWidget {
   const UsersPage({super.key});
 

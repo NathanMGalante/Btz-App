@@ -46,9 +46,6 @@ class SyncService {
   static const customerGoneMessage = 'Cliente não existe mais.';
   static const productGoneMessage = 'Produto não existe mais.';
 
-  /// Envia a fila do catálogo e depois a de pedidos de [ownerUserUuid]:
-  /// pedido pode depender de cliente/produto criado offline. Falha de rede
-  /// para tudo; o primeiro outro erro é relançado no fim.
   Future<void> run(
     String ownerUserUuid, {
     required bool Function() canContinue,

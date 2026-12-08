@@ -1,9 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Estados de tela cheia das listas: carregando, erro e vazio.
-/// Todos usam o mesmo layout centralizado ([_StateLayout]).
 class LoadingStateView extends StatelessWidget {
   const LoadingStateView({super.key, this.message = 'Carregando…'});
 
@@ -14,7 +12,6 @@ class LoadingStateView extends StatelessWidget {
       _StateLayout(icon: const CircularProgressIndicator(), title: message);
 }
 
-/// Erro ao carregar, com botão para tentar de novo.
 class ErrorStateView extends StatelessWidget {
   const ErrorStateView({
     required this.onRetry,
@@ -44,7 +41,6 @@ class ErrorStateView extends StatelessWidget {
   );
 }
 
-/// Lista sem itens; [action] opcional (ex.: criar o primeiro).
 class EmptyStateView extends StatelessWidget {
   const EmptyStateView({
     required this.title,
@@ -72,7 +68,6 @@ class EmptyStateView extends StatelessWidget {
   );
 }
 
-/// Ícone, título, mensagem e ação empilhados no centro.
 class _StateLayout extends StatelessWidget {
   const _StateLayout({
     required this.icon,

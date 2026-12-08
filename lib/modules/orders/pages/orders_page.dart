@@ -1,12 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/customers/models/customer.dart';
 import 'package:field_orders/modules/customers/widgets/customer_card.dart';
-import 'package:field_orders/modules/orders/models/order_filter.dart';
 import 'package:field_orders/modules/orders/models/order.dart';
+import 'package:field_orders/modules/orders/models/order_filter.dart';
 import 'package:field_orders/modules/orders/orders_controller.dart';
 import 'package:field_orders/modules/orders/pages/order_conflict_page.dart';
 import 'package:field_orders/modules/orders/pages/order_detail_page.dart';
@@ -22,10 +19,10 @@ import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/debouncer.dart';
 import 'package:field_orders/shared/widgets/app_paged_list.dart';
 import 'package:field_orders/shared/widgets/list_state_views.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Aba Pedidos: escolhe o cliente no topo (lembrado por usuário) e lista
-/// só os pedidos dele, sempre lidos do SQLite (offline-first), com filtro
-/// por status, pendências de envio e "Novo pedido" já com o cliente.
 class OrdersPage extends ConsumerStatefulWidget {
   const OrdersPage({super.key});
 
@@ -40,11 +37,8 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
   );
   final _debouncer = Debouncer();
 
-  /// Até ler a preferência, não sabemos se há cliente salvo.
   bool _isLoadingCustomer = true;
 
-  /// Espera da próxima 1ª página: só filtro novo espera; rolar, abrir e
-  /// puxar para atualizar saem na hora.
   Duration _firstPageDelay = Duration.zero;
 
   Future<List<Order>> _fetchPage(int page) {
@@ -63,8 +57,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     unawaited(_loadLastCustomer());
   }
 
-  /// Pré-seleciona o último cliente escolhido pelo usuário. Falha ao ler
-  /// a preferência não trava a aba: fica "Selecione um cliente".
   Future<void> _loadLastCustomer() async {
     try {
       await ref.read(ordersControllerProvider.notifier).loadLastCustomer();
@@ -87,8 +79,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Picker de clientes do cache (busca + rolagem infinita); escolher
-  /// grava a preferência e recomeça a lista.
   Future<void> _pickCustomer() async {
     final customer = await showPickerSheet(
       context,
@@ -104,16 +94,12 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     await ref.read(ordersControllerProvider.notifier).selectCustomer(customer);
   }
 
-  /// Chip muda na hora; a consulta só sai quando os toques param.
   void _onFilter(OrderFilter? filter) {
     ref.read(ordersControllerProvider.notifier).setStatusFilter(filter);
     _firstPageDelay = AppDurations.filterDebounce;
     _pagingController.reload();
   }
 
-  /// Conflito de versão abre a resolução; senão, o detalhe (o recusado pode
-  /// ser editado de lá). Na volta recarrega a lista, porque o pedido pode
-  /// ter mudado.
   Future<void> _openOrder(Order order) async {
     final navigator = Navigator.of(context);
     if (order.syncStatus == SyncStatus.conflict) {
@@ -139,7 +125,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     _pagingController.reload();
   }
 
-  /// Abre o formulário com o cliente escolhido; recarrega se salvou.
   Future<void> _openNewOrder() async {
     final customer = ref.read(ordersControllerProvider).customer;
     final saved = await Navigator.of(context).push<bool>(
@@ -150,9 +135,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Terminou um envio da fila: situações dos pedidos mudaram, recarrega.
-    // Durante a carga da preferência não: leria sem cliente e gravaria
-    // uma lista vazia falsa.
     ref.listen(syncControllerProvider.select((sync) => sync.isSyncing), (
       wasSyncing,
       isSyncing,
@@ -161,8 +143,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
         _pagingController.reload();
       }
     });
-    // Cliente trocado (picker ou "Ver pedidos" do detalhe): recomeça a lista.
-    // A carga da preferência não recarrega: a lista ainda nem existe.
     ref.listen(
       ordersControllerProvider.select((orders) => orders.customer?.uuid),
       (previous, next) {
@@ -187,6 +167,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               tooltip: 'Novo pedido',
               onPressed: () => unawaited(_openNewOrder()),
               icon: const Icon(Icons.add_shopping_cart),
+              visualDensity: VisualDensity.compact,
             ),
           ),
         ],
@@ -229,7 +210,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               ),
             )
           else ...[
-            // Escolha única: "Todos" + um chip por filtro.
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(
@@ -259,7 +239,6 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
             Expanded(
               child: AppPagedList<Order>(
                 controller: _pagingController,
-                // Com filtro, lista vazia não quer dizer cliente sem pedido.
                 emptyTitle: statusFilter == null
                     ? 'Nenhum pedido para este cliente'
                     : 'Nenhum pedido com status ${statusFilter.label}',

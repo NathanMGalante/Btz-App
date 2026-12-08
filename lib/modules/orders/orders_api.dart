@@ -8,14 +8,11 @@ import 'package:field_orders/shared/network/rest_client.dart';
 import 'package:field_orders/shared/providers/core_providers.dart';
 import 'package:field_orders/shared/utils/list_utils.dart';
 
-/// Endpoints de pedidos (`/orders`), todos autenticados com Bearer.
-/// Quem chama é o repositório (leitura) e o sync (envio da fila).
 class OrdersApi {
   const OrdersApi(this._client);
 
   final RestClient _client;
 
-  /// Página sem itens, mais novos primeiro; [customerUuid] filtra pelo cliente.
   Future<ApiResponse<List<Order>>> list({
     int page = 1,
     int perPage = ApiConstants.defaultPageSize,
@@ -39,7 +36,6 @@ class OrdersApi {
     }
   }
 
-  /// Pedido com itens; usado no detalhe e para comparar versão no 409.
   Future<Order> get(String uuid) async {
     try {
       final response = await _client.private.get<Map<String, dynamic>>(
@@ -51,7 +47,6 @@ class OrdersApi {
     }
   }
 
-  /// [payload]: `{customer_uuid, notes, items: [{product_uuid, quantity}]}`.
   Future<Order> create(Map<String, dynamic> payload) async {
     try {
       final response = await _client.private.post<Map<String, dynamic>>(
@@ -64,7 +59,6 @@ class OrdersApi {
     }
   }
 
-  /// [payload]: mesmo corpo do [create] + `version`.
   Future<Order> update(String uuid, Map<String, dynamic> payload) async {
     try {
       final response = await _client.private.put<Map<String, dynamic>>(
@@ -77,7 +71,6 @@ class OrdersApi {
     }
   }
 
-  /// [payload]: `{status, version}`.
   Future<Order> patchStatus(String uuid, Map<String, dynamic> payload) async {
     try {
       final response = await _client.private.patch<Map<String, dynamic>>(
@@ -90,7 +83,6 @@ class OrdersApi {
     }
   }
 
-  /// Exclusão lógica do rascunho; [version] é a lida do servidor.
   Future<void> delete(String uuid, int version) async {
     try {
       await _client.private.delete<Map<String, dynamic>>(
@@ -102,7 +94,6 @@ class OrdersApi {
     }
   }
 
-  /// Tira o pedido do envelope `{status, message, data}`.
   static Order _parseOrder(Map<String, dynamic> body) => ApiResponse.fromMap(
     body,
     (data) => Order.fromMap(data! as Map<String, dynamic>),

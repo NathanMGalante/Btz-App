@@ -1,8 +1,7 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:field_orders/modules/customers/customers_repository.dart';
 import 'package:field_orders/modules/customers/models/customer.dart';
-import 'package:field_orders/modules/orders/models/order_item.dart';
 import 'package:field_orders/modules/orders/models/order.dart';
+import 'package:field_orders/modules/orders/models/order_item.dart';
 import 'package:field_orders/modules/orders/models/order_rule_exception.dart';
 import 'package:field_orders/modules/orders/order_form_state.dart';
 import 'package:field_orders/modules/orders/orders_repository.dart';
@@ -11,14 +10,10 @@ import 'package:field_orders/modules/products/products_repository.dart';
 import 'package:field_orders/shared/models/local_uuid.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
 import 'package:field_orders/shared/utils/validators.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Abertura do formulário: [order] nulo = novo pedido (na edição, vem com os
-/// itens); [customer] já preenche o cliente do pedido novo; [repeat] é o
-/// pedido cujo cliente e itens o pedido novo copia.
 typedef OrderFormArgs = ({Order? order, Customer? customer, Order? repeat});
 
-/// Criar ou editar pedido (só rascunho). Salva no SQLite e entra na fila;
-/// o sync envia sozinho pelo `localChanges`.
 class OrderFormController extends Notifier<OrderFormState> {
   OrderFormController(OrderFormArgs args)
     : order = args.order,
@@ -29,8 +24,6 @@ class OrderFormController extends Notifier<OrderFormState> {
   final Customer? _initialCustomer;
   final Order? _repeat;
 
-  /// Sku dos produtos vistos no formulário, por uuid: acha o do servidor se o
-  /// sync trocou o provisório com a tela aberta.
   final _skus = <String, String>{};
 
   static const missingFieldsMessage =
@@ -54,19 +47,14 @@ class OrderFormController extends Notifier<OrderFormState> {
 
   num get total => Order.totalOf(state.items);
 
-  /// Página de clientes do cache local para o picker (funciona offline).
   Future<List<Customer>> fetchCustomers(int page, String search) => ref
       .read(customersRepositoryProvider)
       .fetchPage(page: page, search: search);
 
-  /// Página de produtos do cache local para o picker; inativo não entra
-  /// em pedido novo.
   Future<List<Product>> fetchProducts(int page, String search) => ref
       .read(productsRepositoryProvider)
       .fetchPage(page: page, search: search, isActiveOnly: true);
 
-  /// Edição: troca o preço gravado pelo atual do cache, como o PUT fará,
-  /// e marca o que mudou ou não está mais disponível.
   Future<void> _applyCurrentPrices() async {
     final products = await ref.read(productsRepositoryProvider).findByUuids({
       for (final item in order!.items) item.productUuid,
@@ -75,7 +63,6 @@ class OrderFormController extends Notifier<OrderFormState> {
     _rememberSkus(products.values);
     final previousPrices = <String, num>{};
     final unavailable = <String>{};
-    // Parte dos itens atuais: o usuário pode ter mexido enquanto carregava.
     final items = [
       for (final item in state.items)
         switch (products[item.productUuid]) {
@@ -99,8 +86,6 @@ class OrderFormController extends Notifier<OrderFormState> {
     );
   }
 
-  /// Repetir: mesmo cliente e itens/quantidades do [_repeat] com o preço
-  /// atual do cache; produto fora do cache ou inativo fica de fora.
   Future<void> _copyRepeated() async {
     final repeat = _repeat!;
     final products = await ref.read(productsRepositoryProvider).findByUuids({
@@ -138,8 +123,6 @@ class OrderFormController extends Notifier<OrderFormState> {
     }
   }
 
-  /// Cliente provisório que o sync já trocou pelo do servidor: o do cache
-  /// (por CNPJ). Na edição sem troca de cliente, parte do pedido.
   Future<Customer?> _currentCustomer() async {
     final customer = state.customer;
     final uuid = customer?.uuid ?? order?.customerUuid;
@@ -153,8 +136,6 @@ class OrderFormController extends Notifier<OrderFormState> {
     return found ?? customer;
   }
 
-  /// Itens com produto provisório que o sync já trocou: uuid do cache (por
-  /// sku). Sem achar, fica o provisório e o sync marca o conflito.
   Future<List<OrderItem>> _currentItems() async {
     final products = ref.read(productsRepositoryProvider);
     return [
@@ -178,7 +159,6 @@ class OrderFormController extends Notifier<OrderFormState> {
     ];
   }
 
-  /// Item com o preço de [product]; guarda o antigo se mudou.
   OrderItem _repriced(
     OrderItem item,
     Product product,
@@ -192,8 +172,6 @@ class OrderFormController extends Notifier<OrderFormState> {
   void selectCustomer(Customer customer) =>
       state = _clearMetRule(state.copyWith(customer: customer));
 
-  /// Regra que voltou a valer sai da tela: campos faltando preenchidos ou
-  /// itens alterados depois de bater no limite.
   OrderFormState _clearMetRule(OrderFormState next) =>
       (next.error == missingFieldsMessage &&
               (next.customer ?? order) != null &&
@@ -203,8 +181,6 @@ class OrderFormController extends Notifier<OrderFormState> {
       ? next.copyWith(shouldClearError: true)
       : next;
 
-  /// Produto já no pedido soma 1 na quantidade (até o máximo); novo entra no
-  /// fim da lista.
   void addProduct(Product product) {
     _rememberSkus([product]);
     final items = [...state.items];
@@ -218,7 +194,6 @@ class OrderFormController extends Notifier<OrderFormState> {
       state = state.copyWith(error: maxItemsMessage);
       return;
     } else {
-      // A posição final é renumerada pelo repositório ao salvar.
       items.add(
         OrderItem(
           productUuid: product.uuid,
@@ -243,9 +218,6 @@ class OrderFormController extends Notifier<OrderFormState> {
     state.copyWith(items: [...state.items]..removeAt(index)),
   );
 
-  /// Valida cliente e itens e grava local. [shouldSend] = "Enviar" (grava e manda
-  /// como enviado); senão "Salvar rascunho". Retorna se salvou; regra
-  /// violada fica em [OrderFormState.error].
   Future<bool> save(String notes, {required bool shouldSend}) async {
     if (customerName == null || state.items.isEmpty) {
       state = state.copyWith(error: missingFieldsMessage);

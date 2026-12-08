@@ -1,16 +1,12 @@
-import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/modules/orders/models/order_item.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/currency_utils.dart';
 import 'package:field_orders/shared/utils/validators.dart';
 import 'package:field_orders/shared/widgets/metric_block.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Linha de item no formulário do pedido (componente QuantityStepper do DS):
-/// produto, stepper de quantidade, remover e bloco quantidade · valor
-/// unitário · total.
-/// A quantidade também pode ser digitada, entre 1 e 9999 (limite da API).
 class OrderItemTile extends StatefulWidget {
   const OrderItemTile({
     required this.item,
@@ -21,7 +17,6 @@ class OrderItemTile extends StatefulWidget {
     super.key,
   });
 
-  /// Menor quantidade pelo stepper; para tirar o item use "Remover".
   static const minQuantity = Validators.quantityMin;
   static const maxQuantity = Validators.quantityMax;
 
@@ -29,10 +24,8 @@ class OrderItemTile extends StatefulWidget {
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onRemove;
 
-  /// Preço gravado no pedido quando o atual é outro (edição): sai riscado.
   final num? previousUnitPrice;
 
-  /// Produto fora do cache ou inativo: o servidor vai recusar o pedido.
   final bool isUnavailable;
 
   @override
@@ -46,7 +39,6 @@ class _OrderItemTileState extends State<OrderItemTile> {
   @override
   void initState() {
     super.initState();
-    // Saiu do campo com valor inválido (vazio ou 0): normaliza para o mínimo.
     _focus.addListener(() {
       if (!_focus.hasFocus) _normalize();
     });
@@ -55,7 +47,6 @@ class _OrderItemTileState extends State<OrderItemTile> {
   @override
   void didUpdateWidget(OrderItemTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Stepper mudou a quantidade: o campo acompanha.
     if (int.tryParse(_quantity.text) != widget.item.quantity) _syncText();
   }
 
@@ -98,7 +89,6 @@ class _OrderItemTileState extends State<OrderItemTile> {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
-    // Fora de listagem: só borda, sem card.
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: colors.border),
@@ -126,7 +116,6 @@ class _OrderItemTileState extends State<OrderItemTile> {
                 ),
               ],
             ),
-            // Preço unitário já está na conta; aqui só a troca de preço.
             if (previousUnitPrice != null)
               Text.rich(
                 TextSpan(
@@ -156,7 +145,6 @@ class _OrderItemTileState extends State<OrderItemTile> {
             const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
-                // Stepper em pílula com contorno border-strong.
                 DecoratedBox(
                   decoration: BoxDecoration(
                     border: Border.all(color: colors.borderStrong),
@@ -183,7 +171,6 @@ class _OrderItemTileState extends State<OrderItemTile> {
                             textAlign: TextAlign.center,
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.done,
-                            // Só dígitos e no máximo 4: nunca passa de 9999.
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(
@@ -191,9 +178,7 @@ class _OrderItemTileState extends State<OrderItemTile> {
                               ),
                             ],
                             onChanged: _onTyped,
-                            // No celular o toque fora não tira o foco sozinho.
                             onTapOutside: (_) => _focus.unfocus(),
-                            // Campo sem moldura: o contorno é o da pílula.
                             decoration: const InputDecoration(
                               isCollapsed: true,
                               filled: false,

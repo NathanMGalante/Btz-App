@@ -11,14 +11,10 @@ import 'package:field_orders/shared/utils/biometric_auth_utils.dart';
 import 'package:field_orders/shared/utils/connectivity_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Se o aparelho tem biometria pronta; `ref.invalidate` reavalia (ex.: digital
-/// cadastrada com o app aberto).
 final biometricAvailabilityProvider = FutureProvider<bool>(
   (ref) => BiometricAuthUtils.isAvailable(),
 );
 
-/// Dono da sessão: decide a partida, login, logout, biometria e expiração
-/// (401 ou token vencido ao voltar a internet).
 class SessionController extends Notifier<SessionState> {
   late SecureStorageService _storage;
   late ConnectivityService _connectivity;
@@ -27,8 +23,6 @@ class SessionController extends Notifier<SessionState> {
   SessionState build() {
     _storage = ref.watch(secureStorageProvider);
     _connectivity = ref.watch(connectivityServiceProvider);
-
-    // 401 em qualquer chamada autenticada derruba a sessão.
     final sessionInvalid = ref
         .watch(restClientProvider)
         .onSessionInvalid
@@ -42,7 +36,6 @@ class SessionController extends Notifier<SessionState> {
     return const SessionState(status: SessionStatus.loading);
   }
 
-  /// Decide a sessão de partida (regras 1–4 da spec).
   Future<void> start() async {
     final token = await _storage.getToken();
     final userMap = await _storage.getUser();
@@ -58,8 +51,7 @@ class SessionController extends Notifier<SessionState> {
     }
 
     final user = User.fromMap(userMap);
-    // Biometria removida do aparelho: ignora a preferência e segue como se
-    // estivesse desativada (volta a valer se a digital for cadastrada).
+
     if (!await isBiometricEnabled(user.uuid) ||
         !await ref.read(biometricAvailabilityProvider.future)) {
       state = _unlocked(user, isExpired: isExpired);
@@ -72,7 +64,6 @@ class SessionController extends Notifier<SessionState> {
     );
   }
 
-  /// Desbloqueia com biometria a sessão restaurada; false se negou.
   Future<bool> unlock() async {
     final user = state.user;
     if (state.status != SessionStatus.locked || user == null) return false;
@@ -81,7 +72,6 @@ class SessionController extends Notifier<SessionState> {
     return true;
   }
 
-  /// Guarda token, validade e usuário do login e libera o app.
   Future<void> signIn({
     required String token,
     required DateTime expiresAt,
@@ -93,33 +83,28 @@ class SessionController extends Notifier<SessionState> {
     state = SessionState(status: SessionStatus.authenticated, user: user);
   }
 
-  /// Apaga só credenciais; SQLite e fila de sync ficam.
   Future<void> signOut() async {
     await _clearToken();
     await _storage.deleteUser();
     state = const SessionState(status: SessionStatus.unauthenticated);
   }
 
-  /// Usuário ativou a biometria no Perfil ou após o 1º login.
-  Future<bool> isBiometricEnabled(String userUuid) async =>
-      await ref
-          .read(settingsDaoProvider)
-          .read(userUuid, SettingsKeys.biometricEnabled) ==
-      true.toString();
+  Future<bool> isBiometricEnabled(String userUuid) async {
+    final settings = ref.read(settingsDaoProvider);
+    final biometric = settings.read(userUuid, SettingsKeys.biometricEnabled);
+    return await biometric == true.toString();
+  }
 
-  /// Token não vale mais: apaga e manda ao login.
   Future<void> _expire() async {
     await _clearToken();
     state = const SessionState(status: SessionStatus.unauthenticated);
   }
 
-  /// Remove token e validade; usuário fica para o próximo login.
   Future<void> _clearToken() async {
     await _storage.deleteToken();
     await _storage.deleteExpiresAt();
   }
 
-  /// Voltou a internet com token vencido: encerra a sessão.
   Future<void> _onConnectivity(bool isOnline) async {
     final hasToken =
         state.status == SessionStatus.authenticated ||
@@ -129,16 +114,13 @@ class SessionController extends Notifier<SessionState> {
     if (_isExpired(await _storage.getExpiresAt())) await _expire();
   }
 
-  /// Sessão liberada; vencida offline continua sem sync.
-  SessionState _unlocked(User user, {required bool isExpired}) => SessionState(
-    status: isExpired
+  SessionState _unlocked(User user, {required bool isExpired}) {
+    final status = isExpired
         ? SessionStatus.expiredOffline
-        : SessionStatus.authenticated,
-    user: user,
-    isExpired: isExpired,
-  );
+        : SessionStatus.authenticated;
+    return SessionState(status: status, user: user, isExpired: isExpired);
+  }
 
-  /// Sem validade gravada conta como vencido.
   static bool _isExpired(DateTime? expiresAt) =>
       expiresAt == null || !DateTime.now().isBefore(expiresAt);
 }

@@ -120,6 +120,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               tooltip: 'Novo produto',
               onPressed: onCreate,
               icon: const Icon(Icons.add_box_outlined),
+              visualDensity: VisualDensity.compact,
             ),
           ),
         ],

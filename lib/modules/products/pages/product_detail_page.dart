@@ -19,16 +19,11 @@ import 'package:field_orders/shared/widgets/section_box.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 import 'package:field_orders/shared/widgets/version_compare.dart';
 
-/// Informações do produto (só leitura). Mesmo fluxo do cliente: Editar abre
-/// o formulário; Editar e Excluir salvam no aparelho (funcionam offline).
-/// Erro mostra o motivo e se corrige editando; conflito (SKU já
-/// cadastrado) compara com o do servidor.
 class ProductDetailPage extends ConsumerStatefulWidget {
   const ProductDetailPage({required this.product, this.onSaved, super.key});
 
   final Product product;
 
-  /// Chamado após cada edição salva e após excluir (a lista recarrega).
   final VoidCallback? onSaved;
 
   @override
@@ -38,7 +33,6 @@ class ProductDetailPage extends ConsumerStatefulWidget {
 class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
   late Product _product = widget.product;
 
-  /// Trava o Excluir enquanto grava no aparelho.
   bool _isDeleting = false;
 
   /// Abre a edição; se salvou, mostra os dados novos.

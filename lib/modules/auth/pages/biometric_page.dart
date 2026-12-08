@@ -1,12 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:field_orders/shared/routes/app_routes.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/widgets/app_logo.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Desbloqueio da sessão salva quando a biometria está ativada.
 class BiometricPage extends ConsumerStatefulWidget {
   const BiometricPage({super.key});
 
@@ -21,19 +20,16 @@ class _BiometricPageState extends ConsumerState<BiometricPage> {
   @override
   void initState() {
     super.initState();
-    // Pede a digital assim que a tela aparece.
     WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
   }
 
-  /// Abre o prompt do sistema; sucesso vai à home, falha mostra a mensagem.
   Future<void> _unlock() async {
     setState(() {
       _isAuthenticating = true;
       _hasFailed = false;
     });
-    final unlocked = await ref
-        .read(sessionControllerProvider.notifier)
-        .unlock();
+    final session = ref.read(sessionControllerProvider.notifier);
+    final unlocked = await session.unlock();
     if (!mounted) return;
     if (unlocked) {
       await Navigator.of(context).pushReplacementNamed(AppRoutes.home);
@@ -89,7 +85,6 @@ class _BiometricPageState extends ConsumerState<BiometricPage> {
                   label: const Text('Tentar de novo'),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                // Alternativa quando a biometria não passa.
                 TextButton(
                   onPressed: _isAuthenticating
                       ? null

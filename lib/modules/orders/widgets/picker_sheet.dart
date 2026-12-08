@@ -5,10 +5,6 @@ import 'package:field_orders/shared/utils/debouncer.dart';
 import 'package:field_orders/shared/widgets/app_paged_list.dart';
 import 'package:field_orders/shared/widgets/search_field.dart';
 
-/// Bottom sheet de escolha (cliente no formulário do pedido e na aba
-/// Pedidos; produto no formulário).
-/// Lista o cache SQLite página a página via [fetchPage], com busca, e
-/// devolve o item tocado com `pop`.
 class PickerSheet<T> extends StatefulWidget {
   const PickerSheet({
     required this.title,
@@ -18,7 +14,6 @@ class PickerSheet<T> extends StatefulWidget {
     super.key,
   });
 
-  /// Altura máxima do sheet em relação à tela.
   static const maxHeightFactor = 0.85;
 
   final String title;
@@ -38,8 +33,6 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
   );
   final _debouncer = Debouncer();
 
-  /// Espera da próxima 1ª página: só busca/filtro novos esperam; rolar,
-  /// abrir e puxar para atualizar saem na hora.
   Duration _firstPageDelay = Duration.zero;
 
   String _search = '';
@@ -59,7 +52,6 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
     super.dispose();
   }
 
-  /// Nova busca recomeça a lista da primeira página.
   void _onSearch(String value) {
     _search = value;
     _firstPageDelay = AppDurations.searchDebounce;
@@ -73,7 +65,6 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
           MediaQuery.sizeOf(context).height * PickerSheet.maxHeightFactor,
     ),
     child: Padding(
-      // Sobe junto com o teclado.
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -7,7 +7,6 @@ import 'package:field_orders/shared/widgets/app_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Login com e-mail e senha; após o 1º login pode oferecer biometria.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
