@@ -5,11 +5,17 @@ import 'package:field_orders/shared/theme/app_tokens.dart';
 typedef Metric = ({String label, String value, TextStyle? valueStyle});
 
 class MetricBlock extends StatelessWidget {
-  const MetricBlock(this.metrics, {this.valueLeading = const {}, super.key});
+  const MetricBlock(
+    this.metrics, {
+    this.valueLeading = const {},
+    this.valueTrailing = const {},
+    super.key,
+  });
 
   final List<Metric> metrics;
 
   final Map<String, Widget> valueLeading;
+  final Map<String, Widget> valueTrailing;
 
   @override
   Widget build(BuildContext context) {
@@ -46,11 +52,9 @@ class MetricBlock extends StatelessWidget {
                     style: labelStyle,
                   ),
                   Row(
+                    spacing: AppSpacing.xs,
                     children: [
-                      if (valueLeading[metric.label] case final leading?) ...[
-                        leading,
-                        const SizedBox(width: AppSpacing.xs),
-                      ],
+                      ?valueLeading[metric.label],
                       Flexible(
                         child: Text(
                           metric.value,
@@ -59,6 +63,7 @@ class MetricBlock extends StatelessWidget {
                           style: metric.valueStyle ?? valueStyle,
                         ),
                       ),
+                      ?valueTrailing[metric.label],
                     ],
                   ),
                 ],

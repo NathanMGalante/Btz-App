@@ -15,6 +15,7 @@ class OrderCard extends StatelessWidget {
     required this.order,
     required this.onTap,
     this.showSeller = false,
+    this.isSyncing = false,
     super.key,
   });
 
@@ -22,6 +23,7 @@ class OrderCard extends StatelessWidget {
   final VoidCallback onTap;
 
   final bool showSeller;
+  final bool isSyncing;
 
   @override
   Widget build(BuildContext context) {
@@ -47,26 +49,38 @@ class OrderCard extends StatelessWidget {
               icon: Icons.receipt_long_outlined,
               title: order.customerName,
               subtitle: 'Criado em ${Formatters.dateTime(order.createdAt)}',
-              trailing: SyncStatusChip(status: order.syncStatus),
+              trailing: SyncStatusChip(
+                status: order.syncStatus,
+                isSyncing: isSyncing,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
-            MetricBlock([
-              (
-                label: 'Status',
-                value: order.displayStatusLabel,
-                valueStyle: text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: statusColor,
+            MetricBlock(
+              valueTrailing: {
+                if (OrderSendPendingIcon.appliesTo(order))
+                  'Status': OrderSendPendingIcon(
+                    order: order,
+                    isSyncing: isSyncing,
+                  ),
+              },
+              [
+                (
+                  label: 'Status',
+                  value: order.status.label,
+                  valueStyle: text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
                 ),
-              ),
-              (
-                label: 'Total',
-                value: CurrencyUtils.format(order.total),
-                valueStyle: null,
-              ),
-              if (showSeller && sellerName != null)
-                (label: 'Vendedor', value: sellerName, valueStyle: null),
-            ]),
+                (
+                  label: 'Total',
+                  value: CurrencyUtils.format(order.total),
+                  valueStyle: null,
+                ),
+                if (showSeller && sellerName != null)
+                  (label: 'Vendedor', value: sellerName, valueStyle: null),
+              ],
+            ),
             if (order.isCreatedOffline) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(

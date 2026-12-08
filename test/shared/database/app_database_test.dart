@@ -671,6 +671,44 @@ void main() {
       expect(await customers.fetchPage(limit: 10, offset: 0), hasLength(3));
     });
 
+    test('clientes: filtra por UF e CNPJ com ou sem máscara', () async {
+      final customers = CustomersDao(db);
+      Map<String, Object?> customer(String uuid, String doc, String uf) => {
+        CustomersTable.uuid: uuid,
+        CustomersTable.customerName: 'Mercado $uuid',
+        CustomersTable.document: doc,
+        CustomersTable.city: 'Cidade',
+        CustomersTable.state: uf,
+        CustomersTable.createdAt: '2026-12-0${uuid.substring(2)}T10:00:00.000Z',
+      };
+      await customers.upsertAll([
+        customer('c-1', '11.222.333/0001-81', 'SP'),
+        customer('c-2', '11444777000161', 'RJ'),
+        customer('c-3', '45.723.174/0001-10', 'SP'),
+      ]);
+
+      Future<List<Object?>> uuids({
+        String? search,
+        String? state,
+        String? document,
+      }) async => (await customers.fetchPage(
+        limit: 10,
+        offset: 0,
+        search: search,
+        state: state,
+        document: document,
+      )).map((c) => c[CustomersTable.uuid]).toList();
+
+      expect(await uuids(state: 'SP'), ['c-3', 'c-1']);
+      expect(await uuids(state: 'rj'), ['c-2']);
+      expect(await uuids(document: '11222333000181'), ['c-1']);
+      expect(await uuids(document: '11.444.777/0001-61'), ['c-2']);
+      expect(await uuids(document: '11222333000181', state: 'RJ'), isEmpty);
+      expect(await uuids(search: 'c-3', state: 'SP'), ['c-3']);
+      expect(await uuids(state: "' OR 1=1 --"), isEmpty);
+      expect(await uuids(document: "' OR 1=1 --"), isEmpty);
+    });
+
     test(
       'produtos: picker sem inativos; nome igual desempata pelo uuid',
       () async {
@@ -694,17 +732,19 @@ void main() {
           int limit = 10,
           int offset = 0,
           String? search,
-          bool isActiveOnly = false,
+          bool? isActive,
         }) async => (await products.fetchPage(
           limit: limit,
           offset: offset,
           search: search,
-          isActiveOnly: isActiveOnly,
+          isActive: isActive,
         )).map((p) => p[ProductsTable.uuid]).toList();
 
         expect(await uuids(), ['p-1', 'p-2', 'p-3']);
-        expect(await uuids(isActiveOnly: true), ['p-2', 'p-3']);
-        expect(await uuids(search: 'SKU-p-1', isActiveOnly: true), isEmpty);
+        expect(await uuids(isActive: true), ['p-2', 'p-3']);
+        expect(await uuids(isActive: false), ['p-1']);
+        expect(await uuids(search: 'SKU-p-1', isActive: true), isEmpty);
+        expect(await uuids(search: "' OR 1=1 --", isActive: false), isEmpty);
         // Páginas de 1 item: nenhum repetido nem omitido.
         expect(
           [

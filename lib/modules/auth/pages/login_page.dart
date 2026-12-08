@@ -1,6 +1,8 @@
 import 'package:field_orders/modules/auth/auth_controller.dart';
 import 'package:field_orders/modules/auth/widgets/biometric_offer_sheet.dart';
 import 'package:field_orders/shared/routes/app_routes.dart';
+import 'package:field_orders/shared/session/session_controller.dart';
+import 'package:field_orders/shared/session/session_status.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/validators.dart';
 import 'package:field_orders/shared/widgets/app_logo.dart';
@@ -48,6 +50,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(authControllerProvider);
     final theme = Theme.of(context);
+    final isLocked =
+        ref.watch(sessionControllerProvider).status == SessionStatus.locked;
 
     return Scaffold(
       body: SafeArea(
@@ -132,6 +136,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             )
                           : const Text('Entrar'),
                     ),
+                    if (isLocked) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      TextButton.icon(
+                        onPressed: state.isLoading
+                            ? null
+                            : () => Navigator.of(context)
+                                  .pushReplacementNamed(AppRoutes.biometric),
+                        icon: const Icon(Icons.fingerprint),
+                        label: const Text('Entrar com biometria'),
+                      ),
+                    ],
                   ],
                 ),
               ),

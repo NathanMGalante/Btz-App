@@ -4,6 +4,7 @@ import 'package:field_orders/modules/customers/models/customer.dart';
 import 'package:field_orders/shared/network/api_exception.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
 import 'package:field_orders/shared/utils/connectivity_service.dart';
+import 'package:field_orders/shared/utils/validators.dart';
 
 class CustomersController extends Notifier<String> {
   @override
@@ -17,21 +18,35 @@ class CustomersController extends Notifier<String> {
     int page, {
     required void Function(String message) onRefreshError,
     bool isUnsyncedOnly = false,
+    String? uf,
   }) async {
+    final document = isDocumentSearch(state) ? state : null;
+    final search = document == null ? state : null;
     if (!isUnsyncedOnly &&
         await ref.read(connectivityServiceProvider).isOnline()) {
       try {
-        await _repository.refresh(page: page, search: state);
+        await _repository.refresh(
+          page: page,
+          search: search,
+          state: uf,
+          document: document,
+        );
       } on ApiException catch (error) {
         onRefreshError(error.message);
       }
     }
     return _repository.fetchPage(
       page: page,
-      search: state,
+      search: search,
+      state: uf,
+      document: document,
       isUnsyncedOnly: isUnsyncedOnly,
     );
   }
+
+  static bool isDocumentSearch(String text) =>
+      RegExp(r'^[\d./-]+$').hasMatch(text.trim()) &&
+      text.replaceAll(RegExp(r'\D'), '').length == Validators.cnpjLength;
 
   Future<Map<String, String>?> save(
     Customer customer, {

@@ -121,11 +121,6 @@ class Order {
     _ => status,
   };
 
-  String get displayStatusLabel =>
-      syncStatus != SyncStatus.synced && status != OrderStatus.draft
-      ? SyncStatus.pending.label
-      : status.label;
-
   bool get canEdit => editableStatus == OrderStatus.draft;
 
   static const invalidTransitionMessage = 'Mudança de status não permitida.';

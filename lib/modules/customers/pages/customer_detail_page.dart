@@ -115,6 +115,9 @@ class _CustomerDetailPageState extends ConsumerState<CustomerDetailPage> {
             child: SyncStatusChip(
               status: _customer.syncStatus,
               showLabel: true,
+              isSyncing: ref.watch(
+                syncControllerProvider.select((sync) => sync.isSyncing),
+              ),
             ),
           ),
           if (_customer.syncStatus == SyncStatus.rejected) ...[
@@ -246,22 +249,25 @@ class _CustomerInfo extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.lg,
+
       children: [
         SectionBox(
           child: Row(
+            spacing: AppSpacing.md,
             children: [
               CircleAvatar(
                 backgroundColor: colors.brandSoft,
                 foregroundColor: colors.brandText,
                 child: Text(_initials(customer.name)),
               ),
-              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.xs,
+
                   children: [
                     Text(customer.name, style: text.titleLarge),
-                    const SizedBox(height: AppSpacing.xs),
                     InkWell(
                       onTap: () => unawaited(_copy(context, cnpj)),
                       child: Text(
@@ -276,7 +282,6 @@ class _CustomerInfo extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
         SectionBox.rows(
           title: 'Informações',
           rows: [
@@ -293,7 +298,7 @@ class _CustomerInfo extends StatelessWidget {
             ),
             InfoRow(
               label: 'Data de cadastro',
-              value: Formatters.relativeDate(customer.createdAt),
+              value: Formatters.dateTime(customer.createdAt),
             ),
           ],
         ),

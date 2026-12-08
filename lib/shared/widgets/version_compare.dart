@@ -36,11 +36,13 @@ class VersionCompare extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
+
       children: [
         Row(
+          spacing: AppSpacing.sm,
           children: [
             const _DiffDot(),
-            const SizedBox(width: AppSpacing.sm),
             Text(
               'Campos diferentes entre as versões',
               style: Theme.of(context).textTheme.labelMedium
@@ -48,7 +50,6 @@ class VersionCompare extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
           builder: (context, constraints) =>
               constraints.maxWidth >= _sideBySideMinWidth

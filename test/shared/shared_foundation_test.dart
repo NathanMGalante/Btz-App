@@ -45,28 +45,10 @@ void main() {
       expect(Formatters.shortCode(first), isNot(Formatters.shortCode(second)));
     });
 
-    test('relativeDate', () {
-      final now = DateTime(2026, 12, 4, 15);
-      expect(Formatters.relativeDate(now, now: now), 'agora');
+    test('dateTime', () {
       expect(
-        Formatters.relativeDate(DateTime(2026, 12, 4, 14, 55), now: now),
-        'há 5 min',
-      );
-      expect(
-        Formatters.relativeDate(DateTime(2026, 12, 4, 12), now: now),
-        'há 3 h',
-      );
-      expect(
-        Formatters.relativeDate(DateTime(2026, 12, 3, 9, 5), now: now),
-        'ontem, 09:05',
-      );
-      expect(
-        Formatters.relativeDate(DateTime(2026, 12, 1), now: now),
-        'há 3 dias',
-      );
-      expect(
-        Formatters.relativeDate(DateTime(2026, 11, 1), now: now),
-        '01/11/2026',
+        Formatters.dateTime(DateTime(2026, 12, 3, 9, 5)),
+        '03/12/2026 09:05',
       );
     });
   });

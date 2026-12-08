@@ -125,7 +125,7 @@ void main() {
       () => repository.findOrder(1, ownerUserUuid: any(named: 'ownerUserUuid')),
     ).thenAnswer((_) async => order);
     final container = await pumpDetail(tester, UserType.seller);
-    expect(find.text('Pendente'), findsOneWidget);
+    expect(find.text('Aguardando envio'), findsOneWidget);
 
     order = orderOf(OrderStatus.sent, SyncStatus.synced);
     final sync =
@@ -135,8 +135,7 @@ void main() {
     sync.emit(const SyncState(isOnline: true));
     await tester.pumpAndSettle();
 
-    // Sincronizado: o indicador troca de palavra.
-    expect(find.text('Pendente'), findsNothing);
+    expect(find.text('Aguardando envio'), findsNothing);
     expect(find.text('Sincronizado'), findsOneWidget);
     expect(pillText('Enviado'), findsOneWidget);
   });
@@ -264,8 +263,11 @@ void main() {
         await pumpDetail(tester, UserType.admin);
 
         expect(pillText(label), findsOneWidget);
-        // Detalhe sempre mostra a palavra do sync (R7).
-        expect(find.text(sync.label), findsOneWidget);
+        expect(
+          find.text('Aguardando envio'),
+          sync == SyncStatus.pending ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('Pendente'), findsNothing);
       });
     }
 

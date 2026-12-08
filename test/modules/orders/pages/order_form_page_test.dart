@@ -132,11 +132,27 @@ void main() {
       tester,
     ) async {
       await pumpForm(tester, order: draftOf());
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Observação'),
+        'Entregar pela manhã',
+      );
 
       await tester.tap(find.text('Salvar como rascunho'));
       await tester.pumpAndSettle();
 
       expect(sends, [false]);
+      expect(find.byType(OrderFormPage), findsNothing);
+    });
+
+    testWidgets('edição sem alteração: Salvar só fecha, sem gravar', (
+      tester,
+    ) async {
+      await pumpForm(tester, order: draftOf());
+
+      await tester.tap(find.text('Salvar como rascunho'));
+      await tester.pumpAndSettle();
+
+      expect(sends, isEmpty);
       expect(find.byType(OrderFormPage), findsNothing);
     });
   });

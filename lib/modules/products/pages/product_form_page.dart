@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:field_orders/shared/utils/currency_input_formatter.dart';
 import 'package:field_orders/shared/utils/sku_input_formatter.dart';
 import 'package:field_orders/shared/utils/sku_suggester.dart';
 import 'package:field_orders/shared/utils/validators.dart';
+import 'package:field_orders/shared/widgets/form_text_field.dart';
 
 class ProductFormPage extends ConsumerStatefulWidget {
   const ProductFormPage({super.key, this.product});
@@ -42,6 +44,22 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   final _focusNodes = {
     for (final field in ['name', 'unit', 'sku', 'price']) field: FocusNode(),
   };
+
+  late final List<Object?> _initialValues;
+
+  List<Object?> get _values => [
+    _name.text.trim(),
+    _unit,
+    _sku.text.trim(),
+    _price.text.trim(),
+    _isActive,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initialValues = _values;
+  }
 
   @override
   void dispose() {
@@ -82,6 +100,10 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   String? _validateUnit() => _unit == null ? Validators.requiredMessage : null;
 
   Future<void> _save() async {
+    if (widget.product != null && listEquals(_values, _initialValues)) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() => _unitError = _validateUnit());
     if (!_formKey.currentState!.validate() || _unitError != null) return;
 
@@ -130,40 +152,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget field(
-      TextEditingController controller,
-      String label, {
-      required String apiField,
-      FormFieldValidator<String>? validator,
-      TextInputType? keyboardType,
-      List<TextInputFormatter>? inputFormatters,
-      ValueChanged<String>? onChanged,
-      String? helperText,
-      Widget? suffix,
-      TextInputAction textInputAction = TextInputAction.next,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        focusNode: _focusNodes[apiField],
-        inputFormatters: inputFormatters,
-        onChanged: (value) {
-          _clearServerError(apiField);
-          onChanged?.call(value);
-        },
-        textInputAction: textInputAction,
-        validator: validator,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        decoration: InputDecoration(
-          labelText: label,
-          errorText: _serverErrors[apiField],
-          counter: helperText == null ? null : Text(helperText),
-          suffixIcon: suffix,
-        ),
-      ),
-    );
-
     final suggestion = _wasSkuEdited
         ? ''
         : SkuSuggester.suggest(_name.text, _unit?.code ?? '');
@@ -178,10 +166,15 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            field(
-              _name,
-              'Nome',
-              apiField: 'name',
+            FormTextField(
+              controller: _name,
+              label: 'Nome',
+              focusNode: _focusNodes['name'],
+              errorText: _serverErrors['name'],
+              onChanged: (_) {
+                _clearServerError('name');
+                setState(() {});
+              },
               validator: (value) => Validators.text(
                 value,
                 min: Validators.nameMinLength,
@@ -190,7 +183,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               inputFormatters: [
                 LengthLimitingTextInputFormatter(Validators.nameMaxLength),
               ],
-              onChanged: (_) => setState(() {}),
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -214,14 +206,18 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 }),
               ),
             ),
-            field(
-              _sku,
-              'SKU',
-              apiField: 'sku',
+            FormTextField(
+              controller: _sku,
+              label: 'SKU',
+              focusNode: _focusNodes['sku'],
+              errorText: _serverErrors['sku'],
+              onChanged: (_) {
+                _clearServerError('sku');
+                setState(() => _wasSkuEdited = true);
+              },
               validator: (value) =>
                   Validators.text(value, max: Validators.skuMaxLength),
               inputFormatters: [SkuInputFormatter()],
-              onChanged: (_) => setState(() => _wasSkuEdited = true),
               helperText: showSuggestion ? 'Sugestão: $suggestion' : null,
               suffix: showSuggestion
                   ? TextButton(
@@ -233,10 +229,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                     )
                   : null,
             ),
-            field(
-              _price,
-              'Preço (R\$)',
-              apiField: 'price',
+            FormTextField(
+              controller: _price,
+              label: 'Preço (R\$)',
+              focusNode: _focusNodes['price'],
+              errorText: _serverErrors['price'],
+              onChanged: (_) => _clearServerError('price'),
               keyboardType: TextInputType.number,
               inputFormatters: [CurrencyInputFormatter()],
               validator: CurrencyInputFormatter.validate,

@@ -85,10 +85,10 @@ class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
           ),
           const SizedBox(height: AppSpacing.md),
           VersionCompare(
-            mineSubtitle: 'Editada ${Formatters.relativeDate(mine.updatedAt)}',
+            mineSubtitle: 'Editada ${Formatters.dateTime(mine.updatedAt)}',
             serverSubtitle: [
               if (server.sellerName != null) server.sellerName!,
-              Formatters.relativeDate(server.updatedAt),
+              Formatters.dateTime(server.updatedAt),
             ].join(' · '),
             fields: [
               (

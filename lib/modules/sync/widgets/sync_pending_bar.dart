@@ -41,26 +41,32 @@ class SyncPendingBar extends ConsumerWidget {
       _ => '$count alterações aguardando envio',
     };
 
-    final detail = sync.isSyncing
-        ? 'Enviando…'
-        : !sync.isOnline
-        ? 'Sem conexão. O envio começa quando a internet voltar.'
-        : sync.lastError ?? sync.lastSyncedLabel;
     return _Bar(
       icon: Icons.cloud_upload_outlined,
       iconColor: colors.warning,
       background: colors.warningSoft,
       border: colors.warningBorder,
       summary: summary,
-      detail: detail,
+      detail: sync.lastError,
       attention: attention > 0 ? attentionLabel : null,
-      action: TextButton(
-        onPressed: sync.isOnline && !sync.isSyncing
-            ? () =>
-                  unawaited(ref.read(syncControllerProvider.notifier).syncNow())
-            : null,
-        child: const Text('Sincronizar agora'),
-      ),
+      action: sync.isSyncing
+          ? SizedBox.square(
+              dimension: AppSizes.iconSmall,
+              child: CircularProgressIndicator(
+                strokeWidth: AppSizes.progressStrokeSmall,
+                color: colors.warning,
+                semanticsLabel: 'Enviando',
+              ),
+            )
+          : sync.isOnline
+          ? TextButton(
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: () => unawaited(
+                ref.read(syncControllerProvider.notifier).syncNow(),
+              ),
+              child: const Text('Sincronizar agora'),
+            )
+          : null,
     );
   }
 }
@@ -92,8 +98,8 @@ class _Bar extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
         color: background,
@@ -102,24 +108,30 @@ class _Bar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: iconColor),
-          const SizedBox(width: AppSpacing.md),
+          Icon(icon, size: AppSizes.iconSmall, color: iconColor),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   summary,
-                  style: text.labelLarge?.copyWith(color: colors.ink),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelMedium?.copyWith(color: colors.ink),
                 ),
                 if (detail != null)
                   Text(
                     detail!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: colors.inkMuted),
                   ),
                 if (attention != null)
                   Text(
                     attention!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: colors.danger),
                   ),
               ],

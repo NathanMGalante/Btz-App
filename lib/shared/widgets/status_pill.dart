@@ -43,11 +43,9 @@ class StatusPill extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
         children: [
-          if (leading != null) ...[
-            leading,
-            const SizedBox(width: AppSpacing.xs),
-          ],
+          ?leading,
           Text(
             label,
             maxLines: 1,

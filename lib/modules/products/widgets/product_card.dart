@@ -11,10 +11,16 @@ import 'package:field_orders/shared/widgets/status_pill.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 
 class ProductCard extends StatelessWidget {
-  const ProductCard({required this.product, this.onTap, super.key});
+  const ProductCard({
+    required this.product,
+    this.onTap,
+    this.isSyncing = false,
+    super.key,
+  });
 
   final Product product;
   final VoidCallback? onTap;
+  final bool isSyncing;
 
   @override
   Widget build(BuildContext context) {
@@ -46,16 +52,18 @@ class ProductCard extends StatelessWidget {
                 subtitleStyle: AppTheme.code(colors.inkMuted),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.sm,
                   children: [
-                    if (!product.isActive) ...[
+                    if (!product.isActive)
                       StatusPill(
                         label: 'Inativo',
                         foreground: colors.offInk,
                         background: colors.offBg,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                    ],
-                    SyncStatusChip(status: product.syncStatus),
+                    SyncStatusChip(
+                      status: product.syncStatus,
+                      isSyncing: isSyncing,
+                    ),
                   ],
                 ),
               ),

@@ -32,14 +32,18 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   bool _isUnsyncedOnly = false;
 
+  bool? _isActive;
+
   Future<List<Product>> _fetchPage(int page) {
     final isUnsyncedOnly = _isUnsyncedOnly;
+    final isActive = _isActive;
     Future<List<Product>> fetch() => ref
         .read(productsControllerProvider.notifier)
         .fetchPage(
           page,
           onRefreshError: _showMessage,
           isUnsyncedOnly: isUnsyncedOnly,
+          isActive: isActive,
         );
     if (page > 1) return fetch();
     final delay = _firstPageDelay;
@@ -66,8 +70,11 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     _pagingController.reload();
   }
 
-  void _onFilter(bool isUnsyncedOnly) {
-    setState(() => _isUnsyncedOnly = isUnsyncedOnly);
+  void _onFilter({required bool isUnsyncedOnly, required bool? isActive}) {
+    setState(() {
+      _isUnsyncedOnly = isUnsyncedOnly;
+      _isActive = isActive;
+    });
     _firstPageDelay = AppDurations.filterDebounce;
     _pagingController.reload();
   }
@@ -97,6 +104,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       if ((wasSyncing ?? false) && !isSyncing) _pagingController.reload();
     });
     final search = ref.watch(productsControllerProvider).trim();
+    final isSyncing = ref.watch(
+      syncControllerProvider.select((sync) => sync.isSyncing),
+    );
     void onCreate() => unawaited(_openForm());
     return Scaffold(
       appBar: AppBar(
@@ -139,15 +149,26 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             child: Row(
               spacing: AppSpacing.sm,
               children: [
-                ChoiceChip(
-                  label: const Text('Todos'),
-                  selected: !_isUnsyncedOnly,
-                  onSelected: (_) => _onFilter(false),
-                ),
-                ChoiceChip(
+                for (final (label, isActive) in [
+                  ('Todos', null),
+                  ('Ativos', true),
+                  ('Inativos', false),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _isActive == isActive,
+                    onSelected: (_) => _onFilter(
+                      isUnsyncedOnly: _isUnsyncedOnly,
+                      isActive: isActive,
+                    ),
+                  ),
+                FilterChip(
                   label: const Text('Não sincronizados'),
                   selected: _isUnsyncedOnly,
-                  onSelected: _onFilter,
+                  onSelected: (isUnsyncedOnly) => _onFilter(
+                    isUnsyncedOnly: isUnsyncedOnly,
+                    isActive: _isActive,
+                  ),
                 ),
               ],
             ),
@@ -159,13 +180,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   ? "Nada encontrado para '$search'"
                   : _isUnsyncedOnly
                   ? 'Tudo sincronizado.'
+                  : _isActive != null
+                  ? 'Nenhum produto ${_isActive! ? 'ativo' : 'inativo'}'
                   : 'Nenhum produto cadastrado',
               emptyMessage: search.isNotEmpty
                   ? 'Confira a busca ou tente outro termo.'
-                  : _isUnsyncedOnly
+                  : _isUnsyncedOnly || _isActive != null
                   ? null
                   : 'Cadastre o primeiro produto.',
-              emptyAction: search.isEmpty && !_isUnsyncedOnly
+              emptyAction:
+                  search.isEmpty && !_isUnsyncedOnly && _isActive == null
                   ? FilledButton.icon(
                       onPressed: onCreate,
                       icon: const Icon(Icons.add_box_outlined),
@@ -175,6 +199,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               onRefresh: () async => _pagingController.reload(),
               itemBuilder: (context, product) => ProductCard(
                 product: product,
+                isSyncing: isSyncing,
                 onTap: () => unawaited(_openDetail(product)),
               ),
             ),

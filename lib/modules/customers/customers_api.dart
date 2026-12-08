@@ -19,6 +19,7 @@ class CustomersApi {
     int perPage = ApiConstants.defaultPageSize,
     String? search,
     String? document,
+    String? state,
   }) async {
     try {
       final response = await _client.public.get<Map<String, dynamic>>(
@@ -30,6 +31,7 @@ class CustomersApi {
               search.trim().length >= Validators.searchMinLength)
             'search': search.trim(),
           'document': ?document,
+          'state': ?state,
         },
       );
       return ApiResponse.fromMap(

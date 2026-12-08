@@ -7,11 +7,15 @@ class SyncStatusChip extends StatelessWidget {
   const SyncStatusChip({
     required this.status,
     this.showLabel = false,
+    this.isSyncing = false,
+    this.label,
     super.key,
   });
 
   final SyncStatus status;
   final bool showLabel;
+  final bool isSyncing;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -22,20 +26,30 @@ class SyncStatusChip extends StatelessWidget {
       SyncStatus.conflict => (c.caution, Icons.sync_problem),
       SyncStatus.rejected => (c.danger, Icons.error_outline),
     };
-    final iconWidget = Icon(icon, size: AppSizes.iconSmall, color: color);
+    final iconWidget = isSyncing && status == SyncStatus.pending
+        ? SizedBox.square(
+            dimension: AppSizes.iconSmall,
+            child: CircularProgressIndicator(
+              strokeWidth: AppSizes.progressStrokeSmall,
+              color: color,
+            ),
+          )
+        : Icon(icon, size: AppSizes.iconSmall, color: color);
+    final label = this.label ?? status.label;
     return Semantics(
-      label: status.label,
+      label: label,
       excludeSemantics: true,
       child: Tooltip(
-        message: status.label,
+        message: label,
         child: showLabel
             ? Row(
                 mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+
                 children: [
                   iconWidget,
-                  const SizedBox(width: AppSpacing.xs),
                   Text(
-                    status.label,
+                    label,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: color),
                   ),

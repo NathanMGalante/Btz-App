@@ -17,11 +17,16 @@ class ProductsController extends Notifier<String> {
     int page, {
     required void Function(String message) onRefreshError,
     bool isUnsyncedOnly = false,
+    bool? isActive,
   }) async {
     if (!isUnsyncedOnly &&
         await ref.read(connectivityServiceProvider).isOnline()) {
       try {
-        await _repository.refresh(page: page, search: state);
+        await _repository.refresh(
+          page: page,
+          search: state,
+          isActive: isActive,
+        );
       } on ApiException catch (error) {
         onRefreshError(error.message);
       }
@@ -29,9 +34,13 @@ class ProductsController extends Notifier<String> {
     return _repository.fetchPage(
       page: page,
       search: state,
+      isActive: isActive,
       isUnsyncedOnly: isUnsyncedOnly,
     );
   }
+
+  Future<Map<String, String>?> setActive(Product product, bool isActive) =>
+      save(product.copyWith(isActive: isActive), isNew: false);
 
   Future<Map<String, String>?> save(
     Product product, {

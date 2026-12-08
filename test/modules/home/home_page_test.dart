@@ -11,6 +11,7 @@ import 'package:field_orders/modules/auth/models/user_type.dart';
 import 'package:field_orders/modules/customers/customers_repository.dart';
 import 'package:field_orders/modules/customers/models/customer.dart';
 import 'package:field_orders/modules/customers/pages/customer_detail_page.dart';
+import 'package:field_orders/modules/home/home_tab.dart';
 import 'package:field_orders/modules/home/pages/home_page.dart';
 import 'package:field_orders/modules/orders/orders_repository.dart';
 import 'package:field_orders/modules/products/products_repository.dart';
@@ -359,6 +360,22 @@ void main() {
       await tester.tap(find.text('Sair'));
       await tester.pumpAndSettle();
       expect(platformCalls, contains('SystemNavigator.pop'));
+    });
+
+    testWidgets('fora de Pedidos, voltar leva à aba Pedidos', (tester) async {
+      await pumpHome(
+        tester,
+        status: SessionStatus.authenticated,
+        isOnline: true,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Perfil'));
+      await tester.pumpAndSettle();
+
+      await pressBack(tester);
+      expect(find.text('Sair do app?'), findsNothing);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, HomeTab.orders.index);
     });
   });
 }

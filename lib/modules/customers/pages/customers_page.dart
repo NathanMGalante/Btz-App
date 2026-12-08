@@ -8,7 +8,9 @@ import 'package:field_orders/modules/customers/models/customer.dart';
 import 'package:field_orders/modules/customers/pages/customer_detail_page.dart';
 import 'package:field_orders/modules/customers/pages/customer_form_page.dart';
 import 'package:field_orders/modules/customers/widgets/customer_card.dart';
+import 'package:field_orders/modules/orders/widgets/picker_sheet.dart';
 import 'package:field_orders/modules/sync/sync_controller.dart';
+import 'package:field_orders/shared/constants/brazilian_states.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/debouncer.dart';
 import 'package:field_orders/shared/widgets/app_paged_list.dart';
@@ -32,14 +34,18 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 
   bool _isUnsyncedOnly = false;
 
+  String? _uf;
+
   Future<List<Customer>> _fetchPage(int page) {
     final isUnsyncedOnly = _isUnsyncedOnly;
+    final uf = _uf;
     Future<List<Customer>> fetch() => ref
         .read(customersControllerProvider.notifier)
         .fetchPage(
           page,
           onRefreshError: _showMessage,
           isUnsyncedOnly: isUnsyncedOnly,
+          uf: uf,
         );
     if (page > 1) return fetch();
     final delay = _firstPageDelay;
@@ -72,6 +78,30 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     _pagingController.reload();
   }
 
+  void _onUf(String? uf) {
+    setState(() => _uf = uf);
+    _firstPageDelay = AppDurations.filterDebounce;
+    _pagingController.reload();
+  }
+
+  Future<void> _pickUf() async {
+    final uf = await showPickerSheet(
+      context,
+      PickerSheet<String>(
+        title: 'Filtrar por UF',
+        hint: 'Buscar UF',
+        fetchPage: (page, search) async => page > 1
+            ? const []
+            : brazilianStates
+                  .where((state) => state.contains(search.trim().toUpperCase()))
+                  .toList(),
+        itemBuilder: (context, state, onTap) =>
+            ListTile(title: Text(state), selected: state == _uf, onTap: onTap),
+      ),
+    );
+    if (uf != null) _onUf(uf);
+  }
+
   Future<void> _openForm() async {
     final saved = await Navigator.of(context).push<Customer>(
       MaterialPageRoute(builder: (_) => const CustomerFormPage()),
@@ -98,6 +128,10 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       if ((wasSyncing ?? false) && !isSyncing) _pagingController.reload();
     });
     final search = ref.watch(customersControllerProvider).trim();
+    final isSyncing = ref.watch(
+      syncControllerProvider.select((sync) => sync.isSyncing),
+    );
+    final uf = _uf;
     void onCreate() => unawaited(_openForm());
     return Scaffold(
       appBar: AppBar(
@@ -124,7 +158,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               0,
             ),
             child: SearchField(
-              hint: 'Buscar por razão social',
+              hint: 'Buscar por razão social ou CNPJ',
               onChanged: _onSearch,
               pagingController: _pagingController,
             ),
@@ -150,6 +184,15 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   selected: _isUnsyncedOnly,
                   onSelected: _onFilter,
                 ),
+                InputChip(
+                  label: Text(uf ?? 'UF'),
+                  tooltip: 'Filtrar por UF',
+                  selected: uf != null,
+                  showCheckmark: false,
+                  onPressed: () => unawaited(_pickUf()),
+                  onDeleted: uf == null ? null : () => _onUf(null),
+                  deleteButtonTooltipMessage: 'Limpar UF',
+                ),
               ],
             ),
           ),
@@ -158,15 +201,17 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               controller: _pagingController,
               emptyTitle: search.isNotEmpty
                   ? "Nada encontrado para '$search'"
+                  : uf != null
+                  ? 'Nenhum cliente em $uf'
                   : _isUnsyncedOnly
                   ? 'Tudo sincronizado.'
                   : 'Nenhum cliente cadastrado',
               emptyMessage: search.isNotEmpty
                   ? 'Confira a busca ou tente outro termo.'
-                  : _isUnsyncedOnly
+                  : uf != null || _isUnsyncedOnly
                   ? null
                   : 'Cadastre o primeiro cliente.',
-              emptyAction: search.isEmpty && !_isUnsyncedOnly
+              emptyAction: search.isEmpty && uf == null && !_isUnsyncedOnly
                   ? FilledButton.icon(
                       onPressed: onCreate,
                       icon: const Icon(Icons.person_add_alt_1),
@@ -176,6 +221,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               onRefresh: () async => _pagingController.reload(),
               itemBuilder: (context, customer) => CustomerCard(
                 customer: customer,
+                isSyncing: isSyncing,
                 onTap: () => unawaited(_openDetail(customer)),
               ),
             ),

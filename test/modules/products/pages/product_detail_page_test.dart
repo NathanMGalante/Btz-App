@@ -13,6 +13,8 @@ import 'package:field_orders/modules/products/models/product_unit.dart';
 import 'package:field_orders/modules/products/pages/product_detail_page.dart';
 import 'package:field_orders/modules/products/pages/product_form_page.dart';
 import 'package:field_orders/modules/products/pages/products_page.dart';
+import 'package:field_orders/modules/sync/sync_controller.dart';
+import 'package:field_orders/modules/sync/sync_state.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
 import 'package:field_orders/shared/session/session_state.dart';
@@ -36,6 +38,11 @@ class FakeSessionController extends SessionController {
       createdAt: DateTime(2026, 12, 2),
     ),
   );
+}
+
+class FakeSyncController extends SyncController {
+  @override
+  SyncState build() => const SyncState();
 }
 
 void main() {
@@ -75,6 +82,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
           productsRepositoryProvider.overrideWithValue(repository),
           connectivityServiceProvider.overrideWithValue(connectivity),
           isOnlineProvider.overrideWith((ref) => Stream.value(true)),
@@ -92,7 +100,14 @@ void main() {
     expect(find.byType(TextFormField), findsNothing);
     expect(find.text('Quilograma (KG)'), findsOneWidget);
     expect(find.text('R\$ 18,90'), findsOneWidget);
-    expect(find.text('Inativo'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(SwitchListTile, 'Produto ativo'),
+          )
+          .value,
+      isFalse,
+    );
   });
 
   testWidgets('Editar abre o formulário e salvar mostra os dados novos', (
@@ -115,6 +130,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
           productsRepositoryProvider.overrideWithValue(repository),
           connectivityServiceProvider.overrideWithValue(connectivity),
           sessionControllerProvider.overrideWith(FakeSessionController.new),
@@ -148,10 +164,93 @@ void main() {
     expect(savedCount, 1);
   });
 
+  Future<MockProductsRepository> pumpEditable(WidgetTester tester) async {
+    final repository = MockProductsRepository();
+    final connectivity = MockConnectivityService();
+    when(connectivity.isOnline).thenAnswer((_) async => false);
+    when(
+      () => repository.save(
+        any(),
+        isNew: false,
+        isOnline: false,
+        ownerUserUuid: 'user-1',
+      ),
+    ).thenAnswer((_) async => null);
+    when(() => repository.findByUuid('product-1', sku: any(named: 'sku')))
+        .thenAnswer((_) async => null);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
+          productsRepositoryProvider.overrideWithValue(repository),
+          connectivityServiceProvider.overrideWithValue(connectivity),
+          sessionControllerProvider.overrideWith(FakeSessionController.new),
+          isOnlineProvider.overrideWith((ref) => Stream.value(false)),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: ProductDetailPage(product: product),
+        ),
+      ),
+    );
+    await tester.pump();
+    return repository;
+  }
+
+  testWidgets('editar sem mudança fecha sem salvar', (tester) async {
+    final repository = await pumpEditable(tester);
+
+    await tester.tap(find.byTooltip('Editar produto'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProductFormPage), findsNothing);
+    verifyNever(
+      () => repository.save(
+        any(),
+        isNew: any(named: 'isNew'),
+        isOnline: any(named: 'isOnline'),
+        ownerUserUuid: any(named: 'ownerUserUuid'),
+      ),
+    );
+  });
+
+  testWidgets('switch "Produto ativo" no detalhe ativa offline', (
+    tester,
+  ) async {
+    final repository = await pumpEditable(tester);
+
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Produto ativo'));
+    await tester.pumpAndSettle();
+
+    final saved =
+        verify(
+              () => repository.save(
+                captureAny(),
+                isNew: false,
+                isOnline: false,
+                ownerUserUuid: 'user-1',
+              ),
+            ).captured.single
+            as Product;
+    expect(saved.isActive, isTrue);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(SwitchListTile, 'Produto ativo'),
+          )
+          .value,
+      isTrue,
+    );
+  });
+
   testWidgets('offline: Editar habilitado e indicador no topo', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
           isOnlineProvider.overrideWith((ref) => Stream.value(false)),
         ],
         child: MaterialApp(
@@ -174,6 +273,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
           isOnlineProvider.overrideWith((ref) => Stream.value(false)),
         ],
         child: MaterialApp(
@@ -227,6 +327,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
           isOnlineProvider.overrideWith((ref) => Stream.value(false)),
           productsRepositoryProvider.overrideWithValue(repository),
         ],
@@ -263,6 +364,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            syncControllerProvider.overrideWith(FakeSyncController.new),
             productsRepositoryProvider.overrideWithValue(repository),
             sessionControllerProvider.overrideWith(FakeSessionController.new),
             isOnlineProvider.overrideWith((ref) => Stream.value(isOnline)),
@@ -358,6 +460,7 @@ void main() {
       return tester.pumpWidget(
         ProviderScope(
           overrides: [
+            syncControllerProvider.overrideWith(FakeSyncController.new),
             productsRepositoryProvider.overrideWithValue(repository),
             connectivityServiceProvider.overrideWithValue(connectivity),
             isOnlineProvider.overrideWith((ref) => Stream.value(isOnline)),

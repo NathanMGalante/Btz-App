@@ -39,6 +39,9 @@ class _SearchFieldState extends State<SearchField> {
     widget.onChanged(_controller.text.trim());
   }
 
+  bool get _isLoading =>
+      widget.pagingController?.value.status == PagingStatus.loadingFirstPage;
+
   @override
   Widget build(BuildContext context) => Theme(
     data: Theme.of(context)
@@ -62,7 +65,4 @@ class _SearchFieldState extends State<SearchField> {
       ),
     ),
   );
-
-  bool get _isLoading =>
-      widget.pagingController?.value.status == PagingStatus.loadingFirstPage;
 }

@@ -10,10 +10,16 @@ import 'package:field_orders/shared/widgets/metric_block.dart';
 import 'package:field_orders/shared/widgets/sync_status_chip.dart';
 
 class CustomerCard extends StatelessWidget {
-  const CustomerCard({required this.customer, this.onTap, super.key});
+  const CustomerCard({
+    required this.customer,
+    this.onTap,
+    this.isSyncing = false,
+    super.key,
+  });
 
   final Customer customer;
   final VoidCallback? onTap;
+  final bool isSyncing;
 
   static final _phoneFormatter = PhoneInputFormatter();
 
@@ -37,7 +43,10 @@ class CustomerCard extends StatelessWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SyncStatusChip(status: customer.syncStatus),
+                  SyncStatusChip(
+                    status: customer.syncStatus,
+                    isSyncing: isSyncing,
+                  ),
                   if (onTap != null)
                     Icon(
                       Icons.chevron_right,

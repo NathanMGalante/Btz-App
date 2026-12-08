@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:field_orders/shared/utils/cnpj_input_formatter.dart';
 import 'package:field_orders/shared/utils/formatters.dart';
 import 'package:field_orders/shared/utils/phone_input_formatter.dart';
 import 'package:field_orders/shared/utils/validators.dart';
+import 'package:field_orders/shared/widgets/form_text_field.dart';
 
 class CustomerFormPage extends ConsumerStatefulWidget {
   const CustomerFormPage({super.key, this.customer});
@@ -46,6 +48,22 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
     for (final field in ['name', 'document', 'city', 'state', 'phone'])
       field: FocusNode(),
   };
+
+  late final List<Object?> _initialValues;
+
+  List<Object?> get _values => [
+    _name.text.trim(),
+    _document.text.trim(),
+    _city.text.trim(),
+    _state,
+    _phone.text.trim(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initialValues = _values;
+  }
 
   @override
   void dispose() {
@@ -95,6 +113,10 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
   }
 
   Future<void> _save() async {
+    if (widget.customer != null && listEquals(_values, _initialValues)) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() => _stateError = _validateState());
     if (!_formKey.currentState!.validate() || _stateError != null) return;
 
@@ -136,34 +158,6 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget field(
-      TextEditingController controller,
-      String label, {
-      required String apiField,
-      required FormFieldValidator<String> validator,
-      TextInputType? keyboardType,
-      List<TextInputFormatter>? inputFormatters,
-      TextCapitalization textCapitalization = TextCapitalization.none,
-      TextInputAction textInputAction = TextInputAction.next,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: TextFormField(
-        controller: controller,
-        focusNode: _focusNodes[apiField],
-        onChanged: (_) => _clearServerError(apiField),
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        textCapitalization: textCapitalization,
-        textInputAction: textInputAction,
-        validator: validator,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        decoration: InputDecoration(
-          labelText: label,
-          errorText: _serverErrors[apiField],
-        ),
-      ),
-    );
-
     final states = [
       ...brazilianStates,
       if (_state != null && !brazilianStates.contains(_state)) _state!,
@@ -180,10 +174,12 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            field(
-              _name,
-              'Razão social',
-              apiField: 'name',
+            FormTextField(
+              controller: _name,
+              label: 'Razão social',
+              focusNode: _focusNodes['name'],
+              errorText: _serverErrors['name'],
+              onChanged: (_) => _clearServerError('name'),
               validator: (value) => Validators.text(
                 value,
                 min: Validators.nameMinLength,
@@ -194,18 +190,22 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
               ],
               textCapitalization: TextCapitalization.words,
             ),
-            field(
-              _document,
-              'CNPJ',
-              apiField: 'document',
+            FormTextField(
+              controller: _document,
+              label: 'CNPJ',
+              focusNode: _focusNodes['document'],
+              errorText: _serverErrors['document'],
+              onChanged: (_) => _clearServerError('document'),
               validator: Validators.cnpj,
               inputFormatters: [CnpjInputFormatter()],
               textCapitalization: TextCapitalization.characters,
             ),
-            field(
-              _city,
-              'Cidade',
-              apiField: 'city',
+            FormTextField(
+              controller: _city,
+              label: 'Cidade',
+              focusNode: _focusNodes['city'],
+              errorText: _serverErrors['city'],
+              onChanged: (_) => _clearServerError('city'),
               validator: (value) => Validators.text(
                 value,
                 min: Validators.cityMinLength,
@@ -235,10 +235,12 @@ class _CustomerFormPageState extends ConsumerState<CustomerFormPage> {
                 }),
               ),
             ),
-            field(
-              _phone,
-              'Telefone (opcional)',
-              apiField: 'phone',
+            FormTextField(
+              controller: _phone,
+              label: 'Telefone (opcional)',
+              focusNode: _focusNodes['phone'],
+              errorText: _serverErrors['phone'],
+              onChanged: (_) => _clearServerError('phone'),
               validator: Validators.phone,
               keyboardType: TextInputType.phone,
               inputFormatters: [PhoneInputFormatter()],

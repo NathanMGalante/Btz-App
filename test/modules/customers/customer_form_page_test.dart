@@ -175,4 +175,57 @@ void main() {
 
     expect(find.byType(CustomerFormPage), findsNothing);
   });
+
+  testWidgets('edição sem mudança fecha sem salvar', (tester) async {
+    final controller = _CountingCustomersController();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [customersControllerProvider.overrideWith(() => controller)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<Customer>(
+                MaterialPageRoute(
+                  builder: (_) => CustomerFormPage(
+                    customer: Customer(
+                      uuid: 'customer-1',
+                      name: 'Mercado Bom Preço',
+                      document: '11222333000181',
+                      city: 'Campinas',
+                      state: 'SP',
+                      createdAt: DateTime(2026, 12, 3),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CustomerFormPage), findsNothing);
+    expect(controller.saveCount, 0);
+  });
+}
+
+class _CountingCustomersController extends CustomersController {
+  int saveCount = 0;
+
+  @override
+  Future<Map<String, String>?> save(
+    Customer customer, {
+    required bool isNew,
+  }) async {
+    saveCount++;
+    return null;
+  }
 }

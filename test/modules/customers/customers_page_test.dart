@@ -8,6 +8,7 @@ import 'package:field_orders/modules/customers/pages/customers_page.dart';
 import 'package:field_orders/modules/sync/sync_controller.dart';
 import 'package:field_orders/modules/sync/sync_state.dart';
 import 'package:field_orders/shared/theme/app_theme.dart';
+import 'package:field_orders/shared/theme/app_tokens.dart';
 import 'package:field_orders/shared/utils/connectivity_service.dart';
 
 class MockCustomersRepository extends Mock implements CustomersRepository {}
@@ -64,5 +65,55 @@ void main() {
 
     verify(() => repository.fetchPage(page: 1, search: any(named: 'search')))
         .called(1);
+  });
+
+  testWidgets('chip UF filtra pela sigla e limpa', (tester) async {
+    final repository = MockCustomersRepository();
+    final connectivity = MockConnectivityService();
+    when(connectivity.isOnline).thenAnswer((_) async => false);
+    when(
+      () => repository.fetchPage(
+        page: 1,
+        search: any(named: 'search'),
+        state: any(named: 'state'),
+      ),
+    ).thenAnswer((_) async => []);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
+          customersRepositoryProvider.overrideWithValue(repository),
+          connectivityServiceProvider.overrideWithValue(connectivity),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: const CustomersPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Buscar por razão social ou CNPJ'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(InputChip, 'UF'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'sp');
+    await tester.pump(AppDurations.searchDebounce);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'SP'));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => repository.fetchPage(
+        page: 1,
+        search: any(named: 'search'),
+        state: 'SP',
+      ),
+    ).called(1);
+    expect(find.widgetWithText(InputChip, 'SP'), findsOneWidget);
+    expect(find.text('Nenhum cliente em SP'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Limpar UF'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(InputChip, 'UF'), findsOneWidget);
+    verify(() => repository.fetchPage(page: 1, search: any(named: 'search')))
+        .called(2);
   });
 }

@@ -58,6 +58,44 @@ void main() {
     ]);
   });
 
+  test('busca com CNPJ vira filtro document; UF vai junto', () async {
+    final repository = MockCustomersRepository();
+    final connectivity = MockConnectivityService();
+    when(connectivity.isOnline).thenAnswer((_) async => true);
+    const cnpj = '11.222.333/0001-81';
+    when(() => repository.refresh(page: 1, state: 'SP', document: cnpj))
+        .thenAnswer((_) async => false);
+    when(() => repository.fetchPage(page: 1, state: 'SP', document: cnpj))
+        .thenAnswer((_) async => []);
+    final container = ProviderContainer(
+      overrides: [
+        customersRepositoryProvider.overrideWithValue(repository),
+        connectivityServiceProvider.overrideWithValue(connectivity),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(customersControllerProvider, (_, _) {});
+    final controller = container.read(customersControllerProvider.notifier)
+      ..setSearch(cnpj);
+
+    await controller.fetchPage(1, onRefreshError: (_) {}, uf: 'SP');
+
+    verifyInOrder([
+      () => repository.refresh(page: 1, state: 'SP', document: cnpj),
+      () => repository.fetchPage(page: 1, state: 'SP', document: cnpj),
+    ]);
+  });
+
+  test('isDocumentSearch: 14 dígitos com ou sem máscara', () {
+    expect(CustomersController.isDocumentSearch('11222333000181'), isTrue);
+    expect(CustomersController.isDocumentSearch('11.222.333/0001-81'), isTrue);
+    expect(
+      CustomersController.isDocumentSearch('Loja 11222333000181'),
+      isFalse,
+    );
+    expect(CustomersController.isDocumentSearch('1122233300018'), isFalse);
+  });
+
   test('filtro não sincronizados lê só o cache, sem chamar a API', () async {
     final repository = MockCustomersRepository();
     final connectivity = MockConnectivityService();

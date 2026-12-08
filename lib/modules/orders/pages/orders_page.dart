@@ -62,8 +62,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
       await ref.read(ordersControllerProvider.notifier).loadLastCustomer();
     } on Exception catch (error, stack) {
       debugPrint('Falha ao carregar o último cliente: $error\n$stack');
+    } finally {
+      if (mounted) setState(() => _isLoadingCustomer = false);
     }
-    if (mounted) setState(() => _isLoadingCustomer = false);
   }
 
   @override
@@ -156,6 +157,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     final isAdmin = ref.watch(sessionControllerProvider).user?.isAdmin ?? false;
     final customer = orders.customer;
     final statusFilter = orders.statusFilter;
+    final isSyncing = ref.watch(
+      syncControllerProvider.select((sync) => sync.isSyncing),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -256,6 +260,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                 itemBuilder: (context, order) => OrderCard(
                   order: order,
                   showSeller: isAdmin,
+                  isSyncing: isSyncing,
                   onTap: () => unawaited(_openOrder(order)),
                 ),
               ),

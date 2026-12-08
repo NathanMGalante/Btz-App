@@ -233,15 +233,7 @@ void main() {
     expect(find.text('Novo, criado offline'), findsOneWidget);
     expect(find.byTooltip('Pendente'), findsOneWidget);
     expect(find.text('1 alteração aguardando envio'), findsOneWidget);
-    // Offline: "Sincronizar agora" desabilitado, com o motivo visível.
-    final syncButton = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, 'Sincronizar agora'),
-    );
-    expect(syncButton.onPressed, isNull);
-    expect(
-      find.text('Sem conexão. O envio começa quando a internet voltar.'),
-      findsOneWidget,
-    );
+    expect(find.text('Sincronizar agora'), findsNothing);
   });
 
   testWidgets('conflito de exclusão abre a resolução com o texto de exclusão', (

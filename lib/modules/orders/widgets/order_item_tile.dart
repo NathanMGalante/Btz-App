@@ -143,64 +143,58 @@ class _OrderItemTileState extends State<OrderItemTile> {
                 style: text.bodySmall?.copyWith(color: colors.caution),
               ),
             const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: colors.borderStrong),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: colors.borderStrong),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Diminuir',
+                    onPressed: item.quantity > OrderItemTile.minQuantity
+                        ? () => widget.onQuantityChanged(item.quantity - 1)
+                        : null,
+                    icon: const Icon(Icons.remove),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Diminuir',
-                        onPressed: item.quantity > OrderItemTile.minQuantity
-                            ? () => widget.onQuantityChanged(item.quantity - 1)
-                            : null,
-                        icon: const Icon(Icons.remove),
-                      ),
-                      SizedBox(
-                        width: AppSizes.quantityFieldWidth,
-                        child: Semantics(
-                          label: 'Quantidade',
-                          child: TextField(
-                            controller: _quantity,
-                            focusNode: _focus,
-                            style: quantityStyle,
-                            textAlign: TextAlign.center,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(
-                                '${OrderItemTile.maxQuantity}'.length,
-                              ),
-                            ],
-                            onChanged: _onTyped,
-                            onTapOutside: (_) => _focus.unfocus(),
-                            decoration: const InputDecoration(
-                              isCollapsed: true,
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              constraints: BoxConstraints(),
-                            ),
+                  Expanded(
+                    child: Semantics(
+                      label: 'Quantidade',
+                      child: TextField(
+                        controller: _quantity,
+                        focusNode: _focus,
+                        style: quantityStyle,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(
+                            '${OrderItemTile.maxQuantity}'.length,
                           ),
+                        ],
+                        onChanged: _onTyped,
+                        onTapOutside: (_) => _focus.unfocus(),
+                        decoration: const InputDecoration(
+                          isCollapsed: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          constraints: BoxConstraints(),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Aumentar',
-                        onPressed: item.quantity < OrderItemTile.maxQuantity
-                            ? () => widget.onQuantityChanged(item.quantity + 1)
-                            : null,
-                        icon: Icon(Icons.add, color: colors.brandText),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  IconButton(
+                    tooltip: 'Aumentar',
+                    onPressed: item.quantity < OrderItemTile.maxQuantity
+                        ? () => widget.onQuantityChanged(item.quantity + 1)
+                        : null,
+                    icon: Icon(Icons.add, color: colors.brandText),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             MetricBlock([

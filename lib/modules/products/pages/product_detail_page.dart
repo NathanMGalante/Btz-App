@@ -7,6 +7,7 @@ import 'package:field_orders/modules/products/pages/product_form_page.dart';
 import 'package:field_orders/modules/products/products_controller.dart';
 import 'package:field_orders/modules/products/products_repository.dart';
 import 'package:field_orders/modules/sync/sync_controller.dart';
+import 'package:field_orders/shared/network/api_exception.dart';
 import 'package:field_orders/shared/models/sync_status.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_theme.dart';
@@ -34,6 +35,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
   late Product _product = widget.product;
 
   bool _isDeleting = false;
+
+  bool _isTogglingActive = false;
 
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<Product>(
@@ -69,6 +72,28 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
       );
     } finally {
       if (mounted) setState(() => _isUsingServer = false);
+    }
+  }
+
+  Future<void> _setActive(bool isActive) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isTogglingActive = true);
+    try {
+      final errors = await ref
+          .read(productsControllerProvider.notifier)
+          .setActive(_product, isActive);
+      if (errors != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(errors.values.join('\n'))),
+        );
+        return;
+      }
+      await _reload(_product.copyWith(isActive: isActive));
+      widget.onSaved?.call();
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _isTogglingActive = false);
     }
   }
 
@@ -148,7 +173,13 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: SyncStatusChip(status: product.syncStatus, showLabel: true),
+            child: SyncStatusChip(
+              status: product.syncStatus,
+              showLabel: true,
+              isSyncing: ref.watch(
+                syncControllerProvider.select((sync) => sync.isSyncing),
+              ),
+            ),
           ),
           if (product.syncStatus == SyncStatus.rejected) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -225,13 +256,16 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                 label: 'Preço',
                 value: CurrencyUtils.format(product.price),
               ),
-              InfoRow(
-                label: 'Situação',
-                value: product.isActive ? 'Ativo' : 'Inativo',
+              SwitchListTile(
+                title: const Text('Produto ativo'),
+                value: product.isActive,
+                onChanged: _isTogglingActive
+                    ? null
+                    : (value) => unawaited(_setActive(value)),
               ),
               InfoRow(
                 label: 'Data de cadastro',
-                value: Formatters.relativeDate(product.createdAt),
+                value: Formatters.dateTime(product.createdAt),
               ),
             ],
           ),

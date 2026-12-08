@@ -26,12 +26,16 @@ class CustomersRepository {
   Future<List<Customer>> fetchPage({
     required int page,
     String? search,
+    String? state,
+    String? document,
     bool isUnsyncedOnly = false,
   }) async {
     final rows = await _dao.fetchPage(
       limit: ApiConstants.defaultPageSize,
       offset: (page - 1) * ApiConstants.defaultPageSize,
       search: search,
+      state: state,
+      document: document,
       isUnsyncedOnly: isUnsyncedOnly,
     );
     return rows.map(Customer.fromMap).toList();
@@ -46,8 +50,18 @@ class CustomersRepository {
     return row == null ? null : Customer.fromMap(row);
   }
 
-  Future<bool> refresh({required int page, String? search}) async {
-    final response = await _api.list(page: page, search: search);
+  Future<bool> refresh({
+    required int page,
+    String? search,
+    String? state,
+    String? document,
+  }) async {
+    final response = await _api.list(
+      page: page,
+      search: search,
+      state: state,
+      document: document,
+    );
     await _dao.upsertAll(
       response.data.map((customer) => customer.toMap()).toList(),
     );

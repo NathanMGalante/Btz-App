@@ -26,14 +26,14 @@ class ProductsRepository {
   Future<List<Product>> fetchPage({
     required int page,
     String? search,
-    bool isActiveOnly = false,
+    bool? isActive,
     bool isUnsyncedOnly = false,
   }) async {
     final rows = await _dao.fetchPage(
       limit: ApiConstants.defaultPageSize,
       offset: (page - 1) * ApiConstants.defaultPageSize,
       search: search,
-      isActiveOnly: isActiveOnly,
+      isActive: isActive,
       isUnsyncedOnly: isUnsyncedOnly,
     );
     return rows.map(Product.fromRow).toList();
@@ -56,8 +56,16 @@ class ProductsRepository {
     return row == null ? null : Product.fromRow(row);
   }
 
-  Future<bool> refresh({required int page, String? search}) async {
-    final response = await _api.list(page: page, search: search);
+  Future<bool> refresh({
+    required int page,
+    String? search,
+    bool? isActive,
+  }) async {
+    final response = await _api.list(
+      page: page,
+      search: search,
+      active: isActive,
+    );
     await _dao.upsertAll(
       response.data.map((product) => product.toRow()).toList(),
     );

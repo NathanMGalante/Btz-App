@@ -244,6 +244,9 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
               child: _OrderDetailBody(
                 order: order,
                 showSeller: user?.isAdmin ?? false,
+                isSyncing: ref.watch(
+                  syncControllerProvider.select((sync) => sync.isSyncing),
+                ),
                 notice: _cacheNotice,
               ),
             ),
@@ -290,12 +293,14 @@ class _OrderDetailBody extends StatelessWidget {
   const _OrderDetailBody({
     required this.order,
     required this.showSeller,
+    required this.isSyncing,
     this.notice,
   });
 
   final Order order;
 
   final bool showSeller;
+  final bool isSyncing;
   final String? notice;
 
   @override
@@ -352,7 +357,16 @@ class _OrderDetailBody extends StatelessWidget {
                       style: AppTheme.code(colors.inkMuted),
                     ),
                   OrderStatusPill(order: order),
-                  SyncStatusChip(status: order.syncStatus, showLabel: true),
+                  if (OrderSendPendingIcon.appliesTo(order))
+                    OrderSendPendingIcon(order: order, isSyncing: isSyncing),
+                  SyncStatusChip(
+                    status: order.syncStatus,
+                    showLabel: true,
+                    isSyncing: isSyncing,
+                    label: order.syncStatus == SyncStatus.pending
+                        ? 'Aguardando envio'
+                        : null,
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
@@ -382,9 +396,9 @@ class _OrderDetailBody extends StatelessWidget {
         SectionBox(
           title: 'Cliente',
           child: Row(
+            spacing: AppSpacing.md,
             children: [
               Icon(Icons.storefront_outlined, color: colors.brandText),
-              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,6 +431,7 @@ class _OrderDetailBody extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Row(
+                  spacing: AppSpacing.sm,
                   children: [
                     Expanded(
                       child: Column(
@@ -436,7 +451,6 @@ class _OrderDetailBody extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
                     Text(
                       CurrencyUtils.format(item.subtotalInCents / 100),
                       style: text.bodyLarge?.copyWith(fontFeatures: tabular),

@@ -78,6 +78,7 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.md,
               children: [
                 Text(
                   widget.title,
@@ -85,7 +86,6 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: AppSpacing.md),
                 SearchField(
                   hint: widget.hint,
                   onChanged: _onSearch,

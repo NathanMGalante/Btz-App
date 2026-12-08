@@ -65,4 +65,44 @@ void main() {
     verify(() => repository.fetchPage(page: 1, search: any(named: 'search')))
         .called(1);
   });
+
+  testWidgets('chips Ativos/Inativos filtram por situação', (tester) async {
+    final repository = MockProductsRepository();
+    final connectivity = MockConnectivityService();
+    when(connectivity.isOnline).thenAnswer((_) async => false);
+    when(
+      () => repository.fetchPage(
+        page: 1,
+        search: any(named: 'search'),
+        isActive: any(named: 'isActive'),
+        isUnsyncedOnly: any(named: 'isUnsyncedOnly'),
+      ),
+    ).thenAnswer((_) async => []);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          syncControllerProvider.overrideWith(FakeSyncController.new),
+          productsRepositoryProvider.overrideWithValue(repository),
+          connectivityServiceProvider.overrideWithValue(connectivity),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: const ProductsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Inativos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Não sincronizados'));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => repository.fetchPage(
+        page: 1,
+        search: any(named: 'search'),
+        isActive: false,
+        isUnsyncedOnly: true,
+      ),
+    ).called(1);
+    expect(find.text('Tudo sincronizado.'), findsOneWidget);
+  });
 }

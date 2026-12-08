@@ -17,7 +17,7 @@ class ProductsDao extends CatalogEntityDao {
     required int limit,
     required int offset,
     String? search,
-    bool isActiveOnly = false,
+    bool? isActive,
     bool isUnsyncedOnly = false,
   }) {
     final term = search?.trim() ?? '';
@@ -26,7 +26,7 @@ class ProductsDao extends CatalogEntityDao {
       if (term.isNotEmpty)
         '(${ProductsTable.productName} LIKE ? ${SqlUtils.likeEscape} OR '
             '${ProductsTable.sku} LIKE ? ${SqlUtils.likeEscape})',
-      if (isActiveOnly) '${ProductsTable.active} = 1',
+      if (isActive != null) '${ProductsTable.active} = ?',
       if (isUnsyncedOnly) '${ProductsTable.syncStatus} != ?',
       '(${ProductsTable.syncStatus} = ? OR NOT EXISTS (SELECT 1 FROM '
           '${CatalogSyncQueueTable.name} q WHERE '
@@ -39,6 +39,7 @@ class ProductsDao extends CatalogEntityDao {
       where: where.join(' AND '),
       whereArgs: [
         if (term.isNotEmpty) ...[pattern, pattern],
+        if (isActive != null) isActive ? 1 : 0,
         if (isUnsyncedOnly) SyncStatus.synced.name,
         SyncStatus.conflict.name,
         CatalogOperation.delete.name,

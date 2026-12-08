@@ -33,7 +33,6 @@ abstract final class AppSizes {
   static const double logoHeight = 110;
   static const double logoHeightCompact = 64;
   static const double stateIcon = 48;
-  static const double quantityFieldWidth = 48;
   static const double cardElevation = 2;
   static const double cardShadowBlur = 2;
   static const double cardShadowOffsetY = 1;

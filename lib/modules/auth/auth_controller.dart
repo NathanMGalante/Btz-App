@@ -90,7 +90,9 @@ class AuthController extends Notifier<AuthState> {
     }
     try {
       await _authApi.logout().timeout(ApiConstants.logoutTimeout);
-    } catch (_) {}
+    } catch (_) {
+      // Offline, lento ou token inválido: o servidor descarta o token sozinho; a saída local não espera.
+    }
     try {
       await _session.signOut();
     } catch (_) {

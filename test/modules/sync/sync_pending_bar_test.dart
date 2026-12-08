@@ -94,4 +94,13 @@ void main() {
 
     expect(find.byType(Icon), findsNothing);
   });
+
+  testWidgets('offline: só a contagem, sem "Sincronizar agora"', (
+    tester,
+  ) async {
+    await pumpBar(tester, const SyncState(pendingCount: 3));
+
+    expect(find.text('3 alterações aguardando envio'), findsOneWidget);
+    expect(syncButton, findsNothing);
+  });
 }

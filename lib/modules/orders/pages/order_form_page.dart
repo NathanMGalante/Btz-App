@@ -79,6 +79,11 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
   }
 
   Future<void> _save({required bool shouldSend}) async {
+    final form = ref.read(orderFormControllerProvider(_args));
+    if (!shouldSend && widget.order != null && !_hasChanges(form)) {
+      Navigator.of(context).pop(false);
+      return;
+    }
     setState(() => _isSending = shouldSend);
     final wasSaved = await _controller.save(
       _notes.text,
@@ -244,6 +249,7 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.sm,
               children: [
                 Row(
                   children: [
@@ -263,8 +269,8 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
                 Row(
+                  spacing: AppSpacing.sm,
                   children: [
                     Expanded(
                       child: OutlinedButton(
@@ -282,7 +288,6 @@ class _OrderFormPageState extends ConsumerState<OrderFormPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: FilledButton(
                         style: FilledButton.styleFrom(

@@ -17,6 +17,7 @@ class ProductsApi {
     int page = 1,
     int perPage = ApiConstants.defaultPageSize,
     String? search,
+    bool? active,
   }) async {
     try {
       final response = await _client.public.get<Map<String, dynamic>>(
@@ -26,6 +27,7 @@ class ProductsApi {
           'per_page': perPage,
           if (search != null && search.trim().isNotEmpty)
             'search': search.trim(),
+          'active': ?active,
         },
       );
       return ApiResponse.fromMap(

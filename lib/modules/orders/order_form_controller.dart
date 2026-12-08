@@ -53,7 +53,7 @@ class OrderFormController extends Notifier<OrderFormState> {
 
   Future<List<Product>> fetchProducts(int page, String search) => ref
       .read(productsRepositoryProvider)
-      .fetchPage(page: page, search: search, isActiveOnly: true);
+      .fetchPage(page: page, search: search, isActive: true);
 
   Future<void> _applyCurrentPrices() async {
     final products = await ref.read(productsRepositoryProvider).findByUuids({

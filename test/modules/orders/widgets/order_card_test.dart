@@ -115,11 +115,11 @@ void main() {
     final cases = [
       (OrderStatus.draft, SyncStatus.synced, 'Rascunho'),
       (OrderStatus.draft, SyncStatus.pending, 'Rascunho'),
-      (OrderStatus.sent, SyncStatus.pending, 'Pendente'),
-      (OrderStatus.invoiced, SyncStatus.pending, 'Pendente'),
+      (OrderStatus.sent, SyncStatus.pending, 'Enviado'),
+      (OrderStatus.invoiced, SyncStatus.pending, 'Faturado'),
       (OrderStatus.sent, SyncStatus.synced, 'Enviado'),
       (OrderStatus.invoiced, SyncStatus.synced, 'Faturado'),
-      (OrderStatus.sent, SyncStatus.conflict, 'Pendente'),
+      (OrderStatus.sent, SyncStatus.conflict, 'Enviado'),
     ];
     for (final (status, sync, label) in cases) {
       testWidgets('${status.name} + ${sync.name} → $label', (tester) async {
@@ -128,12 +128,58 @@ void main() {
         // Só ícone no card: a palavra do sync fica no Semantics/tooltip.
         expect(find.byIcon(icons[sync]!), findsOneWidget);
         expect(syncSemantics(sync.label), findsOneWidget);
+        expect(find.text(sync.label), findsNothing);
+        final awaitingSend =
+            status == OrderStatus.sent && sync == SyncStatus.pending;
         expect(
-          find.text(sync.label),
-          label == sync.label ? findsOneWidget : findsNothing,
+          find.byIcon(Icons.hourglass_top),
+          awaitingSend ? findsOneWidget : findsNothing,
+        );
+        expect(
+          syncSemantics('Aguardando envio'),
+          awaitingSend ? findsOneWidget : findsNothing,
         );
       });
     }
+
+    testWidgets('sincronizando: Enviado pendente troca ampulheta por loading', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: OrderCard(
+              order: orderOf(OrderStatus.sent, SyncStatus.pending),
+              isSyncing: true,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.hourglass_top), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
+      expect(syncSemantics('Aguardando envio'), findsOneWidget);
+    });
+
+    testWidgets('sincronizando: pendente mostra loading no lugar do ícone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: OrderCard(
+              order: orderOf(OrderStatus.draft, SyncStatus.pending),
+              isSyncing: true,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off_outlined), findsNothing);
+    });
 
     testWidgets('conflito: "Conflito · Toque para resolver"', (tester) async {
       await pumpCard(
@@ -141,7 +187,7 @@ void main() {
         order: orderOf(OrderStatus.sent, SyncStatus.conflict),
       );
       expect(find.text('Conflito · Toque para resolver'), findsOneWidget);
-      expect(find.text('Enviado'), findsNothing);
+      expect(find.text('Enviado'), findsOneWidget);
     });
   });
 }

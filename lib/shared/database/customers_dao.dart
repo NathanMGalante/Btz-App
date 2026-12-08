@@ -10,16 +10,26 @@ class CustomersDao extends CatalogEntityDao {
 
   final Database _db;
 
+  static const _documentDigits =
+      "REPLACE(REPLACE(REPLACE(${CustomersTable.document}, '.', ''), "
+      "'/', ''), '-', '')";
+
   Future<List<Map<String, Object?>>> fetchPage({
     required int limit,
     required int offset,
     String? search,
+    String? state,
+    String? document,
     bool isUnsyncedOnly = false,
   }) {
     final term = search?.trim() ?? '';
+    final uf = state?.trim().toUpperCase() ?? '';
+    final digits = document?.replaceAll(RegExp(r'\D'), '') ?? '';
     final where = [
       if (term.isNotEmpty)
         '${CustomersTable.customerName} LIKE ? ${SqlUtils.likeEscape}',
+      if (uf.isNotEmpty) '${CustomersTable.state} = ?',
+      if (digits.isNotEmpty) '$_documentDigits = ?',
       if (isUnsyncedOnly) '${CustomersTable.syncStatus} != ?',
     ];
     return _db.query(
@@ -27,6 +37,8 @@ class CustomersDao extends CatalogEntityDao {
       where: where.isEmpty ? null : where.join(' AND '),
       whereArgs: [
         if (term.isNotEmpty) SqlUtils.containsPattern(term),
+        if (uf.isNotEmpty) uf,
+        if (digits.isNotEmpty) digits,
         if (isUnsyncedOnly) SyncStatus.synced.name,
       ],
       orderBy: '${CustomersTable.createdAt} DESC, ${CustomersTable.uuid}',
@@ -45,9 +57,7 @@ class CustomersDao extends CatalogEntityDao {
     final rows = await _db.query(
       CustomersTable.name,
       columns: [CustomersTable.uuid],
-      where:
-          "REPLACE(REPLACE(REPLACE(${CustomersTable.document}, '.', ''), "
-          "'/', ''), '-', '') = ? AND ${CustomersTable.uuid} <> ?",
+      where: '$_documentDigits = ? AND ${CustomersTable.uuid} <> ?',
       whereArgs: [digits, exceptUuid],
       limit: 1,
     );
