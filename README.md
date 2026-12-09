@@ -117,7 +117,7 @@ A tela de conflito compara a versão do aparelho com a do servidor campo a campo
 
 ### Dados por usuário
 
-Os dados no aparelho ficam separados por usuário, o que permite trocar de usuário sem misturar pedidos, clientes ou pendências. No logout, o usuário escolhe entre manter os pendentes ou apagar os dados locais.
+Os dados no aparelho ficam separados por usuário, o que permite trocar de usuário sem misturar pedidos, clientes ou pendências. No logout, o usuário escolhe entre manter os pendentes ou apagar os dados locais. Os pendentes mantidos são enviados quando o mesmo usuário entrar novamente.
 
 ### Banco
 
