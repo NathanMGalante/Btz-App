@@ -1,123 +1,134 @@
 # Pedidos em Campo
 
-Teste técnico para o Grupo BTZ.
+## Sobre o app
 
-O vendedor visita clientes em regiões com internet instável. O app permite consultar, criar e editar pedidos mesmo sem conexão: tudo é salvo no aparelho e enviado sozinho quando a internet volta. Clientes e produtos também ficam disponíveis offline.
+O app atende o vendedor que visita clientes em locais com internet instável. Ele permite consultar, criar e editar pedidos mesmo sem conexão. Os dados ficam salvos no aparelho e são enviados automaticamente quando a internet volta. Clientes e produtos também funcionam offline.
 
-Os usuários (vendedor e admin) não são cadastrados no app: o candidato os cria pela API (Swagger). O app é para quem vende; o admin só consulta a lista de usuários.
+Os usuários (vendedor e admin) não são cadastrados pelo app, e sim pela API do teste, no Swagger. O app é voltado para quem está em campo, não para a administração de contas.
 
-## Requisitos atendidos
-
-| Req. | O que pede | Onde está |
-| --- | --- | --- |
-| R1 | Login e-mail/senha; token no secure storage; chave fora do código | `modules/auth/`, `shared/storage/secure_storage_service.dart`, `shared/network/api_constants.dart` |
-| R2 | 401 volta ao login sem apagar dados | `shared/network/rest_client.dart` (`onSessionInvalid`), `shared/session/session_controller.dart` |
-| R3 | Listas paginadas com loading, erro e vazio | `shared/widgets/app_paged_list.dart`, `list_state_views.dart` |
-| R4 | Criar, editar e mudar status do pedido | `modules/orders/orders_repository.dart`, `order_form_page.dart`, `order_detail_page.dart` (Enviar/Faturar) |
-| R5 | Offline: lista do SQLite, salva local | `modules/orders/orders_repository.dart`, `shared/database/orders_dao.dart` |
-| R6 | Fila FIFO, remove só após confirmação | `shared/database/sync_queue_dao.dart`, `modules/sync/sync_service.dart` |
-| R7 | Indicador Sincronizado · Pendente · Conflito · Erro (status real do pedido + ampulheta quando enviado e ainda não sincronizado) | `shared/widgets/sync_status_chip.dart`, `shared/models/sync_status.dart` |
-| R8 | Conflito 409 (E35): manter a minha ou usar a do servidor | `modules/orders/pages/order_conflict_page.dart` |
-| R9 | Riverpod para estado e DI | `*_controller.dart`, `shared/providers/` |
-| R10 | SQLite com migrations (v1 → v5) | `shared/database/app_database.dart`, `shared/database/migrations/` |
-| R11 | Testes de Notifier e Repository | `test/` |
-| R12 | Este README | — |
+O vendedor vê apenas os próprios pedidos. Ele cria, edita e exclui rascunhos e envia os próprios pedidos. O admin vê os pedidos de todos os vendedores, com o nome do responsável por cada um, também pode editar rascunhos e enviar, e é o único que fatura um pedido (Enviado para Faturado). No Perfil, o admin também acessa a lista de usuários cadastrados.
 
 ## Como rodar
 
-Pré-requisitos: Flutter 3.50.1 / Dart 3.14 (fixado em `.fvmrc`; com fvm use `fvm flutter ...`) e Android SDK com emulador ou aparelho.
+O projeto usa Flutter 3.50.1 com Dart 3.14, versão fixada no `.fvmrc` (com fvm, troque `flutter` por `fvm flutter`). É necessário um emulador ou aparelho Android.
 
-1. `flutter pub get`
-2. **Configure a API:** copie `.env.example` para `.env` na raiz e preencha:
-   - `API_BASE_URL` — endereço base da API de teste;
-   - `X_API_KEY` — chave gerada pelo candidato na própria API (Swagger).
+1. Rode `flutter pub get`.
+2. Copie `.env.example` para `.env` na raiz e preencha `API_BASE_URL` com o endereço da API e `X_API_KEY` com a chave gerada na própria API do teste. O `.env` está no `.gitignore`.
+3. Cadastre pelo Swagger os usuários que vão acessar o app (um `admin` e um `seller`).
+4. Rode `flutter run --dart-define-from-file=.env`.
 
-   O `.env` está no `.gitignore`; não commite.
-3. Cadastre pelo Swagger os usuários que vão entrar no app (um `admin` e um `seller`).
-4. `flutter run --dart-define-from-file=.env`
+Se a URL ou a chave estiverem ausentes, o login exibe um aviso e nenhuma chamada é feita. Após alterar o `.env`, é preciso parar e rodar novamente, pois o hot reload não recarrega o `--dart-define`.
 
-Sem a URL o login mostra "URL da API não configurada"; sem a chave, "Chave da API não configurada". Nos dois casos não há chamada.
+No Android Studio, abra Edit Configurations, selecione a configuração do `lib/main.dart` e informe `--dart-define-from-file=.env` em Additional run args.
 
-Após alterar o `.env`, pare e rode de novo: hot reload/restart não recarrega `--dart-define`.
-
-### Pelo Android Studio
-
-1. Seletor de execução (ao lado do ▶) → **Edit Configurations…**
-2. Configuração Flutter do `lib/main.dart`.
-3. Em **Additional run args**: `--dart-define-from-file=.env`
-4. **Apply** → Run/Debug.
-
-## Build / deploy
+## APK
 
 ```sh
 flutter build apk --release --dart-define-from-file=.env
-flutter build apk --debug --dart-define-from-file=.env
 ```
 
-O APK sai em `build/app/outputs/flutter-apk/` (`app-release.apk` / `app-debug.apk`). Instale com `adb install -r <arquivo>`. Há também um APK pronto entregue à parte pelo autor (não versionado); ou gere com o comando acima. A chave vai embutida no binário via `--dart-define` (ver trade-offs).
+O arquivo é gerado em `build/app/outputs/flutter-apk/app-release.apk`. Um APK pronto acompanha a entrega para instalação direta.
 
-## Arquitetura
+## Organização do código
 
-```
+```text
 lib/
-  modules/<feature>/       auth, orders, customers, products, users, profile, sync, home, splash
-    <feature>_api.dart          chamadas HTTP (payload/params → resposta)
-    <feature>_repository.dart   junta API e SQLite (quando há offline)
-    <feature>_controller.dart   Notifier do Riverpod: estado e ações da tela
-    models/ pages/ widgets/
-  shared/                  database, network, storage, session, theme, utils, widgets, routes, providers
+├── main.dart
+├── app.dart
+├── modules/
+│   ├── orders/
+│   │   ├── orders_api.dart             chamadas HTTP
+│   │   ├── orders_repository.dart      junta API e SQLite
+│   │   ├── orders_controller.dart      estado e ações da tela
+│   │   ├── orders_state.dart           estado imutável do controller
+│   │   ├── models/
+│   │   ├── pages/
+│   │   └── widgets/
+│   └── ...                             auth, customers, products, users, profile, sync, home, splash (mesma estrutura)
+└── shared/                             constants, database, models, network, providers, routes, session, storage, theme, utils, widgets
 ```
 
-- **Riverpod** para estado e injeção de dependência: banco, `RestClient` e DAOs entram por provider, o que permite trocar por mock nos testes.
-- **Dio** num `RestClient` único com dois clientes: `public` (só `X-Api-Key`; login e `/candidate/*`) e `private` (`X-Api-Key` + `Bearer`; `/auth/me`, `/auth/logout`, `/orders*`), com interceptor de 401.
-- **Offline-first:** a tela lê sempre do SQLite; a rede só atualiza o cache (upsert sem pisar em pendente ou conflito). Toda escrita grava registro + item da fila numa transação.
+Cada módulo reúne as camadas da sua feature:
 
+- `*_api.dart`: chamadas HTTP da feature; recebe os parâmetros e devolve os models, convertendo erros do Dio em `ApiException`.
+- `*_repository.dart`: junta API e SQLite; grava no aparelho, enfileira o envio e atualiza o cache, nas features que funcionam offline.
+- `*_controller.dart`: Notifier do Riverpod com o estado e as ações usadas pelas páginas.
+- `*_state.dart`: estado imutável do controller quando ele tem mais de um campo (auth, orders e sync).
+- `models/`: modelos e enums da feature, com `fromMap` e `toMap`.
+- `pages/`: telas.
+- `widgets/`: componentes usados pelas telas da feature.
+- `shared/`: o que é reutilizado entre módulos, como banco e DAOs, Dio, sessão, tema, utilitários e widgets comuns.
+
+Nem todo módulo tem todas as camadas; home, profile e splash, por exemplo, têm apenas controller e telas.
+
+O código é organizado por feature, de modo que cada parte do app fica em um só lugar. O Riverpod cuida do estado e da injeção de dependência, o que também permite substituir o banco e a API por mocks nos testes.
+
+A rede usa o Dio com dois clientes: um para as APIs públicas, sem token, que envia apenas a chave da API (login e rotas do candidato), e outro para as APIs privadas, autenticadas, que envia a chave e o token do usuário (pedidos e dados da sessão). Ao receber um 401, o app retorna ao login sem apagar os dados do aparelho.
+
+A tela sempre lê do SQLite. A internet serve apenas para atualizar esse cache e esvaziar a fila de envio:
+
+```mermaid
+flowchart TD
+    A[Início] --> B[Salva no aparelho e entra na fila]
+    B --> C{Tem internet?}
+    C -->|Não| D[Fica pendente até a conexão voltar]
+    C -->|Sim| E[Envia ao servidor]
+    E --> F{Servidor aceitou?}
+    F -->|Sim| G[Sincronizado]
+    F -->|Não| H[Conflito ou Erro, resolvido pelo usuário]
+    D --> I[Fim]
+    G --> I
+    H --> I
 ```
-tela → Repository → SQLite (Pendente + fila)
-                        │  volta conexão / salvou online / "Sincronizar agora"
-                        ▼
-                SyncService (FIFO: catálogo antes dos pedidos)
-   2xx → remove da fila → Sincronizado
-   409 versão mudou (E35) → Conflito (usuário escolhe)
-   409 E34 / 422 → Erro com motivo do servidor (corrigido editando)
-   5xx → registra erro, fila segue
-   rede / 401 → para a fila, dados ficam; 401 → login, retoma após login
+
+Ao abrir, o app decide entre o login e a Home conforme a sessão salva:
+
+```mermaid
+flowchart TD
+    A[Início] --> B{Tem sessão salva?}
+    B -->|Não| C[Login]
+    B -->|Sim| D{Biometria ativa?}
+    D -->|Sim| E[Biometria]
+    D -->|Não| F[Home]
+    E --> F
+    C --> G[Fim]
+    F --> G
 ```
 
 ## Decisões e trade-offs
 
-- **Chave via `.env` + `--dart-define-from-file`:** fora do código e do Git, sem dependência nova. Fica embutida no APK; em produção iria para um backend próprio.
-- **Token no secure storage**, nunca no SQLite nem em log.
-- **Sessão de 6h sem refresh:** token expirado + online → login (só o token é apagado); offline → continua criando pedidos como Pendente. Biometria (`local_auth`) opcional, oferecida após o 1º login e configurável no Perfil.
-- **Fila FIFO** que só remove o item após 2xx; erro de um pedido não trava os outros.
-- **Conflito × recusa:** o 409 vem sem código no corpo, então o app busca o pedido e compara a versão: mudou → E35 (comparação lado a lado, "Manter a minha" reenvia com a versão do servidor, "Usar a do servidor" descarta a local); igual (E34) ou 422 → Erro com a mensagem do servidor, corrigido editando. No catálogo, CNPJ/SKU duplicado vira Conflito com o registro do servidor para comparar ("Usar o do servidor" / "Editar e reenviar"); duplicado sem registro para comparar vira Erro.
-- **Catálogo offline:** clientes e produtos criados sem rede ganham uuid provisório (`local-…`), trocado nos pedidos quando o servidor confirma.
-- **Isolamento por usuário no aparelho:** dados guardam `owner_user_uuid`; lista e fila filtram pelo usuário logado (unicidade em `(owner_user_uuid, server_uuid)`).
-- **Logout híbrido:** o usuário escolhe manter os pendentes no aparelho ou apagar seus dados locais; só os dados dele são afetados.
-- **Migrations:** v1 base; v2 snapshot do servidor e configurações; v3 motivo do conflito; v4 fila do catálogo e usuários; v5 snapshot do catálogo. Migration publicada não muda.
-- **Sem idempotência na API:** se a resposta de um POST se perder, o reenvio pode duplicar o pedido.
-- **Itens excluídos no servidor:** pedidos sincronizados que somem da página são removidos no refresh; clientes e produtos só recebem upsert, então excluídos no servidor continuam no cache.
-- **Fontes empacotadas** para não depender de download em campo.
-- **Testes mínimos** focados no núcleo (sessão, sync, repositórios, migration).
+### Chave da API e sessão
+
+A chave da API fica no `.env` e chega ao app via `--dart-define`. Assim ela fica fora do código e do Git, mas acaba embutida no APK. Em produção, essas chamadas deveriam passar por um backend próprio. O token do usuário fica no secure storage, nunca no SQLite nem em log.
+
+A sessão dura 6 horas e a API não oferece refresh. Se o token expira e há internet, o app solicita novo login. Sem internet, o vendedor continua criando pedidos, que ficam pendentes. Após o primeiro login, o app oferece acesso por biometria, que pode ser desativada no Perfil.
+
+### Offline e sincronização
+
+A fila de envio é FIFO e remove o item somente após a confirmação do servidor. Se um pedido falha, os demais continuam.
+
+Clientes e produtos criados offline recebem um id provisório, substituído nos pedidos quando o servidor confirma o cadastro.
+
+### Conflito e erro
+
+São tratados dois casos que parecem iguais, mas não são. Quando o pedido foi alterado no servidor durante a edição local (409 por versão), ele passa a Conflito e o usuário compara as duas versões lado a lado, escolhendo "Manter a minha" ou "Usar a do servidor". Quando o servidor apenas recusa o pedido, ele fica como Erro, com a mensagem do servidor, e é corrigido pela edição.
+
+### Dados por usuário
+
+Os dados no aparelho ficam separados por usuário, de modo que dois vendedores podem usar o mesmo celular sem ver os pedidos um do outro. No logout, o usuário escolhe entre manter os pendentes ou apagar os dados locais.
+
+### Banco
+
+O banco tem 5 migrations, criadas conforme a evolução do app. Nenhuma migration foi alterada após criada; cada mudança entrou em uma nova.
+
+### Limitações
+
+A API não tem idempotência no POST. Se a resposta se perder no caminho, o reenvio pode duplicar o pedido. Além disso, clientes e produtos excluídos no servidor permanecem no cache do aparelho, pois a atualização deles apenas insere e altera.
 
 ## Testes
 
 ```sh
 flutter test
-flutter analyze
 ```
 
-23 testes, sem rede (`mocktail` e SQLite em memória com `sqflite_common_ffi`):
-
-- `session_controller_test` — regras de abertura de sessão, biometria e 401.
-- `sync_test` — FIFO com remoção após confirmação, falha de rede mantém na fila, 409 de versão vira Conflito, resolução "Manter a minha"/"Usar a do servidor", pedido com cliente criado offline.
-- `orders_repository_test` — criação offline enfileirada, edição de rascunho, refresh sem pisar em pendente, permissão do vendedor, isolamento por usuário, logout.
-- `customers_repository_test` — busca com SQL malicioso (`' OR 1=1 --`) não retorna todos os clientes.
-- `app_database_test` — instalação nova e upgrade preservando pedidos.
-- `validators_test` — CNPJ e e-mail.
-
-## Melhorias futuras
-
-- Tirar a chave da API do cliente (backend intermediário).
-- Remover do cache clientes e produtos excluídos no servidor.
-- Testes de integração em aparelho (biometria, offline real).
+A suíte contém apenas os testes essenciais. Eles rodam sem rede e cobrem a sessão, o repositório de pedidos, a sincronização com conflitos, as migrations do banco, a busca com SQL malicioso e os validadores de CNPJ e e-mail.
