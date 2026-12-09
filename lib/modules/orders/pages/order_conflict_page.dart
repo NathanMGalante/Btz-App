@@ -48,15 +48,10 @@ class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
     if ((saved ?? false) && mounted) Navigator.of(context).pop(true);
   }
 
-  static String _items(Order order) => order.items.isEmpty
-      ? '—'
-      : [
-          for (final item in order.items)
-            '${item.quantity} × ${item.productName}',
-        ].join('\n');
-
-  static String _notes(Order order) =>
-      (order.notes ?? '').isEmpty ? '—' : order.notes!;
+  static List<CompareEntry> _items(Order order) => [
+    for (final item in order.items)
+      (key: item.productName, value: '${item.quantity} ×'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -91,19 +86,27 @@ class _OrderConflictPageState extends ConsumerState<OrderConflictPage> {
               Formatters.dateTime(server.updatedAt),
             ].join(' · '),
             fields: [
-              (
+              CompareField(
                 label: 'Status',
                 mine: mine.status.label,
                 server: server.status.label,
               ),
-              (
+              CompareField(
                 label: 'Cliente',
                 mine: mine.customerName,
                 server: server.customerName,
               ),
-              (label: 'Itens', mine: _items(mine), server: _items(server)),
-              (label: 'Observação', mine: _notes(mine), server: _notes(server)),
-              (
+              CompareField.items(
+                label: 'Itens',
+                mine: _items(mine),
+                server: _items(server),
+              ),
+              CompareField(
+                label: 'Observação',
+                mine: mine.notes ?? '',
+                server: server.notes ?? '',
+              ),
+              CompareField(
                 label: 'Total',
                 mine: CurrencyUtils.format(mine.total),
                 server: CurrencyUtils.format(server.total),

@@ -141,6 +141,7 @@ class SyncController extends Notifier<SyncState> {
       error = unexpectedErrorMessage;
     } finally {
       final isSameSession = isSessionOf(user.uuid);
+      await refreshPendingCount();
       _setSyncing(
         isSyncing: false,
         lastError: isSameSession ? error : null,

@@ -279,14 +279,18 @@ List<CompareField> _compareFields(Product mine, Product server) {
   String unit(Product product) => product.unit?.code ?? '—';
   String situation(Product product) => product.isActive ? 'Ativo' : 'Inativo';
   return [
-    (label: 'Nome', mine: mine.name, server: server.name),
-    (label: 'SKU', mine: mine.sku, server: server.sku),
-    (label: 'Unidade', mine: unit(mine), server: unit(server)),
-    (
+    CompareField(label: 'Nome', mine: mine.name, server: server.name),
+    CompareField(label: 'SKU', mine: mine.sku, server: server.sku),
+    CompareField(label: 'Unidade', mine: unit(mine), server: unit(server)),
+    CompareField(
       label: 'Preço',
       mine: CurrencyUtils.format(mine.price),
       server: CurrencyUtils.format(server.price),
     ),
-    (label: 'Situação', mine: situation(mine), server: situation(server)),
+    CompareField(
+      label: 'Situação',
+      mine: situation(mine),
+      server: situation(server),
+    ),
   ];
 }

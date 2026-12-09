@@ -194,14 +194,18 @@ List<CompareField> _compareFields(Customer mine, Customer server) {
   }
 
   return [
-    (label: 'Razão social', mine: mine.name, server: server.name),
-    (
+    CompareField(label: 'Razão social', mine: mine.name, server: server.name),
+    CompareField(
       label: 'CNPJ',
       mine: Formatters.cnpj(mine.document),
       server: Formatters.cnpj(server.document),
     ),
-    (label: 'Cidade/UF', mine: location(mine), server: location(server)),
-    (
+    CompareField(
+      label: 'Cidade/UF',
+      mine: location(mine),
+      server: location(server),
+    ),
+    CompareField(
       label: 'Telefone',
       mine: _phoneLabel(mine.phone),
       server: _phoneLabel(server.phone),

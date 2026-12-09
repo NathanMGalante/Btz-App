@@ -115,13 +115,13 @@ class CatalogSyncQueueDao {
   ) async {
     final changed = await _db.update(
       CatalogSyncQueueTable.name,
-      {CatalogSyncQueueTable.payload: jsonEncode(payload)},
-      where:
-          '$_byEntityUuid AND ${CatalogSyncQueueTable.ownerUserUuid} = ? '
-          'AND ${CatalogSyncQueueTable.operation} IN (?, ?)',
+      {
+        CatalogSyncQueueTable.ownerUserUuid: ownerUserUuid,
+        CatalogSyncQueueTable.payload: jsonEncode(payload),
+      },
+      where: '$_byEntityUuid AND ${CatalogSyncQueueTable.operation} IN (?, ?)',
       whereArgs: [
         entityUuid,
-        ownerUserUuid,
         CatalogOperation.create.name,
         CatalogOperation.update.name,
       ],

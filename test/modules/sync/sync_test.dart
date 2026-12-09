@@ -276,4 +276,40 @@ void main() {
       expect((await find(localId)).syncStatus, SyncStatus.synced);
     },
   );
+
+  test(
+    'should send the new payload of an item created offline by another user',
+    () async {
+      final customers = CustomersRepository(CustomersDao(db), customersApi);
+      Customer named(String uuid, String name) => Customer(
+        uuid: uuid,
+        name: name,
+        document: '11.222.333/0001-81',
+        createdAt: DateTime(2026, 12, 3),
+      );
+      final uuid = await customers.create(
+        named('', 'Mercado Antigo'),
+        ownerUserUuid: 'user-2',
+      );
+      await customers.update(
+        named(uuid, 'Mercado Novo'),
+        ownerUserUuid: _seller.uuid,
+      );
+      when(() => customersApi.create(any()))
+          .thenAnswer((_) async => named('customer-server', 'Mercado Novo'));
+
+      await syncNow();
+
+      final payload =
+          verify(() => customersApi.create(captureAny())).captured.single
+              as Map;
+      final row = (await db.query(
+        'customers',
+        where: 'uuid = ?',
+        whereArgs: ['customer-server'],
+      )).single;
+      expect(payload['name'], 'Mercado Novo');
+      expect(row['sync_status'], SyncStatus.synced.name);
+    },
+  );
 }

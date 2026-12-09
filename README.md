@@ -99,7 +99,7 @@ flowchart TD
 
 ### Chave da API e sessão
 
-A chave da API fica no `.env` e chega ao app via `--dart-define`. Assim ela fica fora do código e do Git, mas acaba embutida no APK. Em produção, essas chamadas deveriam passar por um backend próprio. O token do usuário fica no secure storage, nunca no SQLite nem em log.
+A chave da API fica no `.env` e chega ao app via `--dart-define`. Assim ela fica fora do código e do Git, mas acaba embutida no APK. O token do usuário fica no secure storage, nunca no SQLite nem em log.
 
 A sessão dura 6 horas e a API não oferece refresh. Se o token expira e há internet, o app solicita novo login. Sem internet, o vendedor continua criando pedidos, que ficam pendentes. Após o primeiro login, o app oferece acesso por biometria, que pode ser desativada no Perfil.
 
@@ -111,11 +111,13 @@ Clientes e produtos criados offline recebem um id provisório, substituído nos 
 
 ### Conflito e erro
 
-São tratados dois casos que parecem iguais, mas não são. Quando o pedido foi alterado no servidor durante a edição local (409 por versão), ele passa a Conflito e o usuário compara as duas versões lado a lado, escolhendo "Manter a minha" ou "Usar a do servidor". Quando o servidor apenas recusa o pedido, ele fica como Erro, com a mensagem do servidor, e é corrigido pela edição.
+São tratados dois casos que parecem iguais, mas não são. Quando o pedido foi alterado no servidor durante a edição local (409 por versão), ele passa a Conflito e o usuário compara as duas versões, escolhendo "Manter a minha" ou "Usar a do servidor". Quando o servidor apenas recusa o pedido, ele fica como Erro, com a mensagem do servidor, e é corrigido pela edição.
+
+A tela de conflito compara a versão do aparelho com a do servidor campo a campo e destaca as divergências: o que foi adicionado aparece em verde, o que foi removido em vermelho e o que foi alterado em azul (nos itens do pedido, por produto), com os sinais +, − e ~ além da cor. A comparação vale para pedidos, clientes e produtos.
 
 ### Dados por usuário
 
-Os dados no aparelho ficam separados por usuário, de modo que dois vendedores podem usar o mesmo celular sem ver os pedidos um do outro. No logout, o usuário escolhe entre manter os pendentes ou apagar os dados locais.
+Os dados no aparelho ficam separados por usuário, o que permite trocar de usuário sem misturar pedidos, clientes ou pendências. No logout, o usuário escolhe entre manter os pendentes ou apagar os dados locais.
 
 ### Banco
 
@@ -131,4 +133,4 @@ A API não tem idempotência no POST. Se a resposta se perder no caminho, o reen
 flutter test
 ```
 
-A suíte contém apenas os testes essenciais. Eles rodam sem rede e cobrem a sessão, o repositório de pedidos, a sincronização com conflitos, as migrations do banco, a busca com SQL malicioso e os validadores de CNPJ e e-mail.
+A suíte contém apenas os testes essenciais. Eles rodam sem rede e cobrem a sessão, o repositório de pedidos, a sincronização com conflitos, as migrations do banco e os validadores de CNPJ e e-mail.
