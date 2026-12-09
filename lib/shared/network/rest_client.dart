@@ -16,7 +16,9 @@ class RestClient {
       headers: const {'Accept': Headers.jsonContentType},
     );
     public = Dio(options)
-      ..interceptors.add(InterceptorsWrapper(onRequest: _addApiKey));
+      ..interceptors.add(
+        InterceptorsWrapper(onRequest: _addApiKey, onError: _onPublicError),
+      );
     private = Dio(options)
       ..interceptors.add(
         InterceptorsWrapper(
@@ -52,6 +54,14 @@ class RestClient {
     }
     if (token != null) options.headers['Authorization'] = 'Bearer $token';
     handler.next(options);
+  }
+
+  void _onPublicError(DioException error, ErrorInterceptorHandler handler) {
+    if (error.response?.statusCode == ApiConstants.unauthorizedStatus &&
+        error.requestOptions.path != '/auth/login') {
+      _sessionInvalid.add(null);
+    }
+    handler.next(error);
   }
 
   Future<void> _onPrivateError(
