@@ -133,4 +133,4 @@ A API não tem idempotência no POST. Se a resposta se perder no caminho, o reen
 flutter test
 ```
 
-A suíte contém apenas os testes essenciais. Eles rodam sem rede e cobrem a sessão, o repositório de pedidos, a sincronização com conflitos, as migrations do banco e os validadores de CNPJ e e-mail.
+A suíte contém apenas os testes essenciais. Eles rodam sem rede e cobrem a sessão, o retorno ao login no 401, o cadastro offline e os filtros de clientes e produtos, o repositório de pedidos, a sincronização com conflitos, a escolha da tela inicial, as migrations do banco e os validadores de CNPJ e e-mail.
