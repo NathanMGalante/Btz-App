@@ -125,7 +125,7 @@ O banco tem 5 migrations, criadas conforme a evolução do app. Nenhuma migratio
 
 ### Limitações
 
-A API não tem idempotência no POST. Se a resposta se perder no caminho, o reenvio pode duplicar o pedido. Além disso, clientes e produtos excluídos no servidor permanecem no cache do aparelho, pois a atualização deles apenas insere e altera.
+A API não tem idempotência no POST. Se a resposta se perder no caminho, o reenvio pode duplicar o pedido.
 
 ## Testes
 
