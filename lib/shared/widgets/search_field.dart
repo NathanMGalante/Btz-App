@@ -49,6 +49,7 @@ class _SearchFieldState extends State<SearchField> {
     child: SearchBar(
       controller: _controller,
       onChanged: _onChanged,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       textInputAction: TextInputAction.search,
       hintText: widget.hint,
       leading: ListenableBuilder(

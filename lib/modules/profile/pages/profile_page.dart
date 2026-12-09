@@ -80,11 +80,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       builder: (context) => AlertDialog(
         title: Text(
           pendingCount == 1
-              ? '1 pedido não foi enviado'
-              : '$pendingCount pedidos não foram enviados',
+              ? '1 alteração não foi enviada'
+              : '$pendingCount alterações não foram enviadas',
         ),
-        content: const Text(
-          'Se mantiver, eles serão enviados quando você entrar novamente.',
+        content: Text(
+          pendingCount == 1
+              ? 'Se mantiver, ela será enviada quando você entrar novamente.'
+              : 'Se mantiver, elas serão enviadas quando você entrar novamente.',
         ),
         actions: [
           TextButton(
@@ -113,11 +115,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final isConfirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Descartar pedidos?'),
+        title: const Text('Descartar alterações?'),
         content: Text(
           pendingCount == 1
-              ? 'O pedido não enviado será apagado e não poderá ser recuperado.'
-              : 'Os $pendingCount pedidos não enviados serão apagados e não '
+              ? 'A alteração não enviada será apagada e não poderá ser '
+                    'recuperada.'
+              : 'As $pendingCount alterações não enviadas serão apagadas e não '
                     'poderão ser recuperados.',
         ),
         actions: [
