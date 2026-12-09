@@ -1,0 +1,1 @@
+enum LogoutMode { keepPending, wipe }

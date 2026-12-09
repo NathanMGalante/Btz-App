@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- token bg (claro) -->
+    <color name="launch_bg">#F6F9FA</color>
+    <!-- fundo do ícone: logo azul precisa de base clara -->
+    <color name="ic_launcher_bg">#FFFFFF</color>
+</resources>
