@@ -67,9 +67,7 @@ const List<String> migrationV1 = [
     operation TEXT NOT NULL
       CHECK (operation IN ('create', 'update', 'status', 'delete')),
     payload TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    last_error TEXT
+    created_at TEXT NOT NULL
   )
   ''',
   'CREATE INDEX idx_sync_queue_owner ON sync_queue (owner_user_uuid, id)',

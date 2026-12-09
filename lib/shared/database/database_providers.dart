@@ -5,7 +5,6 @@ import 'package:field_orders/shared/database/orders_dao.dart';
 import 'package:field_orders/shared/database/products_dao.dart';
 import 'package:field_orders/shared/database/settings_dao.dart';
 import 'package:field_orders/shared/database/sync_queue_dao.dart';
-import 'package:field_orders/shared/database/users_dao.dart';
 import 'package:sqflite/sqflite.dart';
 
 final appDatabaseProvider = Provider<Database>(
@@ -34,8 +33,4 @@ final catalogSyncQueueDaoProvider = Provider<CatalogSyncQueueDao>(
 
 final settingsDaoProvider = Provider<SettingsDao>(
   (ref) => SettingsDao(ref.watch(appDatabaseProvider)),
-);
-
-final usersDaoProvider = Provider<UsersDao>(
-  (ref) => UsersDao(ref.watch(appDatabaseProvider)),
 );

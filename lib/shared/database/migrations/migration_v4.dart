@@ -17,21 +17,9 @@ const List<String> migrationV4 = [
     entity_uuid TEXT NOT NULL,
     operation TEXT NOT NULL CHECK (operation IN ('create', 'update', 'delete')),
     payload TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    last_error TEXT
+    created_at TEXT NOT NULL
   )
   ''',
   'CREATE INDEX idx_catalog_sync_queue_owner ON catalog_sync_queue (owner_user_uuid, id)',
   'CREATE INDEX idx_catalog_sync_queue_entity ON catalog_sync_queue (entity_uuid)',
-  '''
-  CREATE TABLE users (
-    uuid TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL,
-    type TEXT NOT NULL CHECK (type IN ('admin', 'seller')),
-    created_at TEXT NOT NULL
-  )
-  ''',
-  'CREATE INDEX idx_users_created ON users (created_at DESC)',
 ];

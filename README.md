@@ -6,7 +6,7 @@ O app atende o vendedor que visita clientes em locais com internet instável. El
 
 Os usuários (vendedor e admin) não são cadastrados pelo app, e sim pela API do teste, no Swagger. O app é voltado para quem está em campo, não para a administração de contas.
 
-O vendedor vê apenas os próprios pedidos. Ele cria, edita e exclui rascunhos e envia os próprios pedidos. O admin vê os pedidos de todos os vendedores, com o nome do responsável por cada um, também pode editar rascunhos e enviar, e é o único que fatura um pedido (Enviado para Faturado). No Perfil, o admin também acessa a lista de usuários cadastrados.
+O vendedor vê apenas os próprios pedidos. Ele cria, edita e exclui rascunhos e envia os próprios pedidos. O admin vê os pedidos de todos os vendedores, com o nome do responsável por cada um, também pode editar rascunhos e enviar, e é o único que fatura um pedido (Enviado para Faturado).
 
 ## Como rodar
 
@@ -44,7 +44,7 @@ lib/
 │   │   ├── models/
 │   │   ├── pages/
 │   │   └── widgets/
-│   └── ...                             auth, customers, products, users, profile, sync, home, splash (mesma estrutura)
+│   └── ...                             auth, customers, products, profile, sync, home, splash (mesma estrutura)
 └── shared/                             constants, database, models, network, providers, routes, session, storage, theme, utils, widgets
 ```
 

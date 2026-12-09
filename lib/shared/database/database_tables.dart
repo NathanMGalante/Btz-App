@@ -60,15 +60,6 @@ abstract final class ProductsTable {
   static const String conflictReason = 'conflict_reason';
 }
 
-abstract final class UsersTable {
-  static const String name = 'users';
-  static const String uuid = 'uuid';
-  static const String userName = 'name';
-  static const String email = 'email';
-  static const String type = 'type';
-  static const String createdAt = 'created_at';
-}
-
 abstract final class SyncQueueTable {
   static const String name = 'sync_queue';
   static const String id = 'id';

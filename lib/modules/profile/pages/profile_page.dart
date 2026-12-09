@@ -7,7 +7,6 @@ import 'package:field_orders/modules/auth/models/logout_mode.dart';
 import 'package:field_orders/modules/profile/profile_controller.dart';
 import 'package:field_orders/modules/sync/sync_controller.dart';
 import 'package:field_orders/shared/providers/theme_mode_controller.dart';
-import 'package:field_orders/shared/routes/app_routes.dart';
 import 'package:field_orders/shared/session/session_controller.dart';
 import 'package:field_orders/shared/theme/app_colors.dart';
 import 'package:field_orders/shared/theme/app_tokens.dart';
@@ -246,13 +245,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               value: isBiometricEnabled,
               onChanged: (isEnabled) =>
                   unawaited(controller.setBiometric(isEnabled)),
-            ),
-          if (user?.isAdmin ?? false)
-            ListTile(
-              leading: const Icon(Icons.group_outlined),
-              title: const Text('Usuários do app'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).pushNamed(AppRoutes.users),
             ),
           if (ref.watch(syncControllerProvider).lastSyncedLabel
               case final label?)

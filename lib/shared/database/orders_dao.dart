@@ -376,7 +376,6 @@ class OrdersDao {
           whereArgs: [ownerUserUuid],
         );
       }
-      await txn.delete(UsersTable.name);
     });
     _deletedServerUuids.clear();
   }
